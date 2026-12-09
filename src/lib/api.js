@@ -1,0 +1,177 @@
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
+const API_KEY = import.meta.env.VITE_API_KEY || 'delta-dream-api-2026';
+const TOKEN_STORAGE_KEY = 'hotel_pms_token';
+
+export function getAuthToken() {
+  try {
+    return sessionStorage.getItem(TOKEN_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) {
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+    }
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+export function clearAuthToken() {
+  try {
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+async function request(path, options = {}) {
+  const token = getAuthToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    'x-api-key': API_KEY,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    throw new Error(errBody.error || `Request failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export const hotelApi = {
+  getHealth: () => request('/health'),
+
+  getRooms: () => request('/rooms'),
+  createRoom: (payload) =>
+    request('/rooms', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateRoomStatus: (number, status, housekeepingNote) =>
+    request(`/rooms/${encodeURIComponent(number)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, housekeepingNote }),
+    }),
+
+  getBookings: () => request('/bookings'),
+  createBooking: (payload) =>
+    request('/bookings', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  checkInBooking: (id) =>
+    request(`/bookings/${encodeURIComponent(id)}/check-in`, {
+      method: 'PATCH',
+    }),
+  checkOutBooking: (id) =>
+    request(`/bookings/${encodeURIComponent(id)}/check-out`, {
+      method: 'PATCH',
+    }),
+  cancelBooking: (id) =>
+    request(`/bookings/${encodeURIComponent(id)}/cancel`, {
+      method: 'PATCH',
+    }),
+  payBooking: (id) =>
+    request(`/bookings/${encodeURIComponent(id)}/pay`, {
+      method: 'PATCH',
+    }),
+
+  getStaff: () => request('/staff'),
+  getMonthlyAttendance: (month) =>
+    request(
+      month
+        ? `/staff/attendance?month=${encodeURIComponent(month)}`
+        : '/staff/attendance'
+    ),
+  createStaff: (payload) =>
+    request('/staff', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateStaffAttendance: (id, attendanceStatus, checkInTime, date) =>
+    request(`/staff/${encodeURIComponent(id)}/attendance`, {
+      method: 'PATCH',
+      body: JSON.stringify({ attendanceStatus, checkInTime, date }),
+    }),
+
+  getDriverTrips: () => request('/drivers/trips'),
+  createDriverTrip: (payload) =>
+    request('/drivers/trips', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateDriverTripStatus: (id, status) =>
+    request(`/drivers/trips/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+
+  getMenuItems: () => request('/dining/menu'),
+  createMenuItem: (payload) =>
+    request('/dining/menu', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  toggleMenuItem: (id) =>
+    request(`/dining/menu/${encodeURIComponent(id)}/toggle`, {
+      method: 'PATCH',
+    }),
+  getOrders: () => request('/dining/orders'),
+  createOrder: (payload) =>
+    request('/dining/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateOrderStatus: (id, status, paymentStatus) =>
+    request(`/dining/orders/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, paymentStatus }),
+    }),
+
+  getComplaints: () => request('/complaints'),
+  createComplaint: (payload) =>
+    request('/complaints', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateComplaintStatus: (id, status, resolutionNote, assignedTo) =>
+    request(`/complaints/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, resolutionNote, assignedTo }),
+    }),
+
+  getFeedbacks: () => request('/feedback'),
+  createFeedback: (payload) =>
+    request('/feedback', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateFeedbackStatus: (id, status) =>
+    request(`/feedback/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+
+  login: async (credentials) => {
+    const data = await request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+    });
+    if (data?.token) {
+      setAuthToken(data.token);
+    }
+    return data;
+  },
+};
