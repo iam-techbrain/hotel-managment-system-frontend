@@ -1,16 +1,6 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
-import {
-  INITIAL_ROOMS,
-  INITIAL_BOOKINGS,
-  INITIAL_STAFF,
-  INITIAL_STAFF_ATTENDANCE,
-  INITIAL_DRIVER_TRIPS,
-  INITIAL_MENU_ITEMS,
-  INITIAL_RESTAURANT_ORDERS,
-  INITIAL_COMPLAINTS,
-  INITIAL_FEEDBACKS,
-} from '@/data/mockHotelData';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import { hotelApi, clearAuthToken } from '@/lib/api';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/Sidebar';
@@ -56,19 +46,18 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [dateFilter, setDateFilter] = useState('today');
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [apiError, setApiError] = useState('');
 
-  const [rooms, setRooms] = useState(INITIAL_ROOMS);
+  const [rooms, setRooms] = useState([]);
   const [customFloors, setCustomFloors] = useState([]);
-  const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
-  const [staff, setStaff] = useState(INITIAL_STAFF);
-  const [monthlyAttendance, setMonthlyAttendance] = useState(
-    INITIAL_STAFF_ATTENDANCE
-  );
-  const [driverTrips, setDriverTrips] = useState(INITIAL_DRIVER_TRIPS);
-  const [menuItems, setMenuItems] = useState(INITIAL_MENU_ITEMS);
-  const [diningOrders, setDiningOrders] = useState(INITIAL_RESTAURANT_ORDERS);
-  const [complaints, setComplaints] = useState(INITIAL_COMPLAINTS);
-  const [feedbacks, setFeedbacks] = useState(INITIAL_FEEDBACKS);
+  const [bookings, setBookings] = useState([]);
+  const [staff, setStaff] = useState([]);
+  const [monthlyAttendance, setMonthlyAttendance] = useState([]);
+  const [driverTrips, setDriverTrips] = useState([]);
+  const [menuItems, setMenuItems] = useState([]);
+  const [diningOrders, setDiningOrders] = useState([]);
+  const [complaints, setComplaints] = useState([]);
+  const [feedbacks, setFeedbacks] = useState([]);
 
   const [selectedRoomNumber, setSelectedRoomNumber] = useState(null);
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
@@ -77,57 +66,56 @@ export default function App() {
     useState('');
   const [invoiceBookingId, setInvoiceBookingId] = useState(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function hydrateFromBackend() {
-      try {
-        const [
-          apiRooms,
-          apiBookings,
-          apiStaff,
-          apiMonthlyAttendance,
-          apiTrips,
-          apiMenu,
-          apiOrders,
-          apiComplaints,
-          apiFeedbacks,
-        ] = await Promise.all([
-          hotelApi.getRooms(),
-          hotelApi.getBookings(),
-          hotelApi.getStaff(),
-          hotelApi.getMonthlyAttendance(),
-          hotelApi.getDriverTrips(),
-          hotelApi.getMenuItems(),
-          hotelApi.getOrders(),
-          hotelApi.getComplaints(),
-          hotelApi.getFeedbacks(),
-        ]);
-        if (!cancelled && Array.isArray(apiRooms) && apiRooms.length > 0) {
-          setRooms(apiRooms);
-          setBookings(apiBookings);
-          if (Array.isArray(apiStaff)) setStaff(apiStaff);
-          if (Array.isArray(apiMonthlyAttendance)) {
-            setMonthlyAttendance(apiMonthlyAttendance);
-          }
-          if (Array.isArray(apiTrips)) setDriverTrips(apiTrips);
-          if (Array.isArray(apiMenu)) setMenuItems(apiMenu);
-          if (Array.isArray(apiOrders)) setDiningOrders(apiOrders);
-          if (Array.isArray(apiComplaints)) setComplaints(apiComplaints);
-          if (Array.isArray(apiFeedbacks)) setFeedbacks(apiFeedbacks);
-        }
-      } catch {
-        // Fallback cleanly to local seed data if backend server is offline
-      } finally {
-        if (!cancelled) {
-          setIsInitialLoading(false);
-        }
-      }
+  const hydrateFromBackend = useCallback(async () => {
+    setIsInitialLoading(true);
+    setApiError('');
+    try {
+      const [
+        apiRooms,
+        apiBookings,
+        apiStaff,
+        apiMonthlyAttendance,
+        apiTrips,
+        apiMenu,
+        apiOrders,
+        apiComplaints,
+        apiFeedbacks,
+      ] = await Promise.all([
+        hotelApi.getRooms(),
+        hotelApi.getBookings(),
+        hotelApi.getStaff(),
+        hotelApi.getMonthlyAttendance(),
+        hotelApi.getDriverTrips(),
+        hotelApi.getMenuItems(),
+        hotelApi.getOrders(),
+        hotelApi.getComplaints(),
+        hotelApi.getFeedbacks(),
+      ]);
+
+      setRooms(Array.isArray(apiRooms) ? apiRooms : []);
+      setBookings(Array.isArray(apiBookings) ? apiBookings : []);
+      setStaff(Array.isArray(apiStaff) ? apiStaff : []);
+      setMonthlyAttendance(
+        Array.isArray(apiMonthlyAttendance) ? apiMonthlyAttendance : []
+      );
+      setDriverTrips(Array.isArray(apiTrips) ? apiTrips : []);
+      setMenuItems(Array.isArray(apiMenu) ? apiMenu : []);
+      setDiningOrders(Array.isArray(apiOrders) ? apiOrders : []);
+      setComplaints(Array.isArray(apiComplaints) ? apiComplaints : []);
+      setFeedbacks(Array.isArray(apiFeedbacks) ? apiFeedbacks : []);
+    } catch (err) {
+      const msg =
+        err?.message || 'Unable to connect to backend API. Check server & VITE_API_BASE_URL.';
+      setApiError(msg);
+      toast.error(`Backend API error: ${msg}`);
+    } finally {
+      setIsInitialLoading(false);
     }
-    hydrateFromBackend();
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  useEffect(() => {
+    hydrateFromBackend();
+  }, [hydrateFromBackend]);
 
   const availableRooms = useMemo(
     () => rooms.filter((r) => r.status === 'Available' && r.type !== 'Hall'),
@@ -863,6 +851,29 @@ export default function App() {
         />
 
         <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {apiError && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="size-4 shrink-0" />
+                <span>
+                  Backend API se data load nahi ho paya ({apiError}). Contabo server aur{' '}
+                  <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-xs">
+                    VITE_API_BASE_URL
+                  </code>{' '}
+                  check karein.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={hydrateFromBackend}
+                className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+              >
+                <RefreshCw className="size-3" />
+                Retry
+              </button>
+            </div>
+          )}
+
           {activeTab === 'dashboard' && (
             <DashboardOverview
               rooms={rooms}
