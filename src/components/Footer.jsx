@@ -14,7 +14,16 @@ export default function Footer({ onNavigateTab }) {
     <>
       <footer className="mt-auto border-t bg-card">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-muted-foreground sm:px-6 lg:px-8">
-          <span>© {new Date().getFullYear()} All rights reserved.</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span>© {new Date().getFullYear()} All rights reserved.</span>
+            <span>•</span>
+            <span>
+              Developed by{' '}
+              <span className="font-semibold text-foreground">
+                Digi Ritual
+              </span>
+            </span>
+          </div>
 
           <div className="flex flex-wrap items-center gap-4">
             <button

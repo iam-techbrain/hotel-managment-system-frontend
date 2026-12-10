@@ -79,6 +79,8 @@ const FIELD_CONFIGS = {
       { key: 'guestName', label: 'Guest Name', type: 'text' },
       { key: 'pickupLocation', label: 'Pickup Location', type: 'text' },
       { key: 'dropLocation', label: 'Drop Location', type: 'text' },
+      { key: 'tripDate', label: 'Trip Date', type: 'date' },
+      { key: 'dispatchTime', label: 'Dispatch Time', type: 'text' },
       {
         key: 'status',
         label: 'Trip Status',

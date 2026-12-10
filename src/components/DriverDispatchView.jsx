@@ -10,7 +10,20 @@ import {
   Phone,
   UserCheck,
   Pencil,
+  Calendar,
 } from 'lucide-react';
+import { TODAY_ISO } from '@/data/mockHotelData';
+
+function formatFullDate(isoDate) {
+  if (!isoDate) return '—';
+  const d = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -101,6 +114,13 @@ export default function DriverDispatchView({
   const [dropLocation, setDropLocation] = useState(
     'Hotel Delta Dream, Indiranagar'
   );
+  const [tripDate, setTripDate] = useState(TODAY_ISO);
+  const [dispatchTime, setDispatchTime] = useState(() =>
+    new Date().toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  );
   const [notes, setNotes] = useState('');
 
   const openDispatchDialog = () => {
@@ -120,6 +140,13 @@ export default function DriverDispatchView({
     setTripType('Airport Pickup');
     setPickupLocation('Kempegowda International Airport (T1)');
     setDropLocation('Hotel Delta Dream, Indiranagar');
+    setTripDate(TODAY_ISO);
+    setDispatchTime(
+      new Date().toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    );
     setNotes('');
     setIsDispatchOpen(true);
   };
@@ -162,11 +189,13 @@ export default function DriverDispatchView({
       tripType,
       pickupLocation: pickupLocation.trim(),
       dropLocation: dropLocation.trim(),
-      dispatchTime: new Date().toLocaleTimeString('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-      tripDate: '2026-12-04',
+      dispatchTime:
+        dispatchTime.trim() ||
+        new Date().toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      tripDate: tripDate || TODAY_ISO,
       status: 'En Route',
       notes: notes.trim(),
     });
@@ -400,11 +429,14 @@ export default function DriverDispatchView({
                           </p>
                         )}
                       </TableCell>
-                      <TableCell className="text-xs">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="size-3 text-muted-foreground" />
+                      <TableCell className="text-xs whitespace-nowrap">
+                        <div className="font-medium">
+                          {formatFullDate(trip.tripDate)}
+                        </div>
+                        <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <Clock className="size-3" />
                           {trip.dispatchTime}
-                        </span>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Badge
@@ -565,6 +597,35 @@ export default function DriverDispatchView({
                   value={dropLocation}
                   onChange={(e) => setDropLocation(e.target.value)}
                   placeholder="Hotel Delta Dream / Destination"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="trip-date" className="flex items-center gap-1.5">
+                  <Calendar className="size-3.5 text-muted-foreground" />
+                  <span>Trip Date</span>
+                </Label>
+                <Input
+                  id="trip-date"
+                  type="date"
+                  required
+                  value={tripDate}
+                  onChange={(e) => setTripDate(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="trip-time" className="flex items-center gap-1.5">
+                  <Clock className="size-3.5 text-muted-foreground" />
+                  <span>Dispatch Time</span>
+                </Label>
+                <Input
+                  id="trip-time"
+                  required
+                  value={dispatchTime}
+                  onChange={(e) => setDispatchTime(e.target.value)}
+                  placeholder="Enter time (05:30 PM)"
                 />
               </div>
             </div>
