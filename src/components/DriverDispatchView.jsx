@@ -9,6 +9,7 @@ import {
   BedDouble,
   Phone,
   UserCheck,
+  Pencil,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -67,6 +68,7 @@ export default function DriverDispatchView({
   bookings,
   onCreateTrip,
   onUpdateTripStatus,
+  onEditTrip,
 }) {
   const [statusFilter, setStatusFilter] = useState('All');
   const [isDispatchOpen, setIsDispatchOpen] = useState(false);
@@ -414,6 +416,17 @@ export default function DriverDispatchView({
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex flex-wrap justify-end gap-1">
+                          {onEditTrip && (
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              onClick={() => onEditTrip(trip)}
+                              className="gap-1"
+                            >
+                              <Pencil className="size-3" />
+                              Edit
+                            </Button>
+                          )}
                           {trip.status === 'En Route' && (
                             <Button
                               size="xs"

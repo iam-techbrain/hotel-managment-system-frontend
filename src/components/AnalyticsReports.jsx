@@ -40,15 +40,11 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
-  CHANNELS,
-  REVENUE_TREND_DATA,
   formatINR,
+  formatShortDate,
 } from '@/data/mockHotelData';
-import { ChannelBadge } from '@/components/ChannelBadge';
 
-const CHANNEL_ORDER = ['MMT', 'AGODA', 'GOIBIBO', 'BOOKING', 'DIRECT'];
-
-export default function AnalyticsReports({ rooms, bookings }) {
+export default function AnalyticsReports({ rooms, bookings, channels = [] }) {
   const analytics = useMemo(() => {
     const validBookings = bookings.filter((b) => b.status !== 'Cancelled');
     const totalRevenue = validBookings.reduce((sum, b) => sum + b.amount, 0);
@@ -67,14 +63,16 @@ export default function AnalyticsReports({ rooms, bookings }) {
     const directShare =
       totalRevenue > 0 ? Math.round((directRevenue / totalRevenue) * 100) : 0;
 
-    const channelStats = CHANNEL_ORDER.map((key) => {
-      const ch = CHANNELS[key];
-      const list = validBookings.filter((b) => b.channel === key);
+    const channelStats = channels.map((ch) => {
+      const list = validBookings.filter(
+        (b) => b.channel === ch.id || b.sourceLabel === ch.label
+      );
       const gross = list.reduce((sum, b) => sum + b.amount, 0);
-      const commission = Math.round(gross * ch.commissionRate);
+      const commission = Math.round(gross * (ch.commissionRate || 0));
       const net = gross - commission;
       return {
         ...ch,
+        name: ch.label,
         bookingsCount: list.length,
         nightsSold: list.reduce((sum, b) => sum + b.nights, 0),
         gross,
@@ -88,6 +86,47 @@ export default function AnalyticsReports({ rooms, bookings }) {
       0
     );
     const totalNetPayout = totalRevenue - totalCommission;
+    const blendedOtaFeePct =
+      totalRevenue > 0
+        ? ((totalCommission / totalRevenue) * 100).toFixed(1)
+        : '0.0';
+
+    const today = new Date();
+    const trendData = Array.from({ length: 7 }, (_, idx) => {
+      const dt = new Date(today);
+      dt.setDate(today.getDate() - (6 - idx));
+      const iso = dt.toISOString().slice(0, 10);
+      let otaRev = 0;
+      let directRev = 0;
+      const occupiedRoomNums = new Set();
+
+      validBookings.forEach((b) => {
+        const isActiveOnDay =
+          b.checkIn === iso || (b.checkIn <= iso && b.checkOut > iso);
+        if (!isActiveOnDay) return;
+        const perNight = Math.round((b.amount || 0) / Math.max(1, b.nights || 1));
+        if (b.channel === 'DIRECT') {
+          directRev += perNight;
+        } else {
+          otaRev += perNight;
+        }
+        if (b.roomType !== 'Hall' && b.roomNumber) {
+          occupiedRoomNums.add(b.roomNumber);
+        }
+      });
+
+      const occPct =
+        guestRooms.length > 0
+          ? Math.min(100, Math.round((occupiedRoomNums.size / guestRooms.length) * 100))
+          : 0;
+
+      return {
+        date: formatShortDate(iso),
+        otaRev,
+        directRev,
+        occupancy: occPct,
+      };
+    });
 
     const categoryStats = ['Deluxe', 'Premium Deluxe'].map((cat) => {
       const catRooms = rooms.filter((r) => r.type === cat);
@@ -97,12 +136,21 @@ export default function AnalyticsReports({ rooms, bookings }) {
       const revenueShare =
         totalRevenue > 0 ? Math.round((catRevenue / totalRevenue) * 100) : 0;
 
+      const prices = catRooms
+        .map((r) => Number(r.pricePerNight) || 0)
+        .filter((p) => p > 0);
+      const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
+      const maxPrice = prices.length > 0 ? Math.max(...prices) : 0;
+      const rateRange =
+        prices.length === 0
+          ? 'No rooms added'
+          : minPrice === maxPrice
+            ? `${formatINR(minPrice)} / night`
+            : `${formatINR(minPrice)} – ${formatINR(maxPrice)} / night`;
+
       return {
         category: cat,
-        rateRange:
-          cat === 'Deluxe'
-            ? '₹1,000 – ₹1,200 / night'
-            : '₹1,400 – ₹1,500 / night',
+        rateRange,
         inventory: catRooms.length,
         occupied: catOccupied,
         occupancyPct:
@@ -124,10 +172,13 @@ export default function AnalyticsReports({ rooms, bookings }) {
       directShare,
       totalCommission,
       totalNetPayout,
+      blendedOtaFeePct,
+      guestRoomsCount: guestRooms.length,
+      trendData,
       channelStats,
       categoryStats,
     };
-  }, [rooms, bookings]);
+  }, [rooms, bookings, channels]);
 
   const handleExportCsv = () => {
     const headers = [
@@ -208,12 +259,12 @@ export default function AnalyticsReports({ rooms, bookings }) {
             </div>
           </CardContent>
           <CardFooter className="justify-between border-t px-5 pt-3 text-xs">
-            <span className="text-muted-foreground">vs last month</span>
+            <span className="text-muted-foreground">Total nights sold</span>
             <Badge
               variant="outline"
               className="rounded-full border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300"
             >
-              +6.4%
+              {analytics.totalNights} nights
             </Badge>
           </CardFooter>
         </Card>
@@ -240,7 +291,7 @@ export default function AnalyticsReports({ rooms, bookings }) {
           </CardContent>
           <CardFooter className="justify-between border-t px-5 pt-3 text-xs">
             <span className="text-muted-foreground">Inventory base</span>
-            <span className="font-semibold">16 Rooms</span>
+            <span className="font-semibold">{analytics.guestRoomsCount} Rooms</span>
           </CardFooter>
         </Card>
 
@@ -294,7 +345,7 @@ export default function AnalyticsReports({ rooms, bookings }) {
           <CardFooter className="justify-between border-t px-5 pt-3 text-xs">
             <span className="text-muted-foreground">Blended OTA fee</span>
             <span className="font-semibold text-rose-600 dark:text-rose-400">
-              ~16.8%
+              {analytics.blendedOtaFeePct}%
             </span>
           </CardFooter>
         </Card>
@@ -317,7 +368,7 @@ export default function AnalyticsReports({ rooms, bookings }) {
           <CardContent>
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={REVENUE_TREND_DATA} barGap={4}>
+                <BarChart data={analytics.trendData} barGap={4}>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
@@ -383,13 +434,13 @@ export default function AnalyticsReports({ rooms, bookings }) {
               variant="outline"
               className="border-sky-200 bg-sky-50 text-[11px] text-sky-700 dark:border-sky-500/30 dark:bg-sky-950/50 dark:text-sky-300"
             >
-              16 Rooms
+              {analytics.guestRoomsCount} Rooms
             </Badge>
           </CardHeader>
           <CardContent>
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={REVENUE_TREND_DATA}>
+                <AreaChart data={analytics.trendData}>
                   <defs>
                     <linearGradient id="occGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop
@@ -484,27 +535,44 @@ export default function AnalyticsReports({ rooms, bookings }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {analytics.channelStats.map((ch) => (
-                <TableRow key={ch.id}>
-                  <TableCell className="px-4 py-3">
-                    <ChannelBadge channelKey={ch.id} />
-                  </TableCell>
-                  <TableCell className="px-3 py-3 text-right text-xs font-medium text-muted-foreground">
-                    {ch.nightsSold}
-                  </TableCell>
-                  <TableCell className="px-3 py-3 text-right text-xs font-semibold">
-                    {formatINR(ch.gross)}
-                  </TableCell>
-                  <TableCell className="px-3 py-3 text-right text-xs font-medium text-rose-600 dark:text-rose-400">
-                    {ch.commission > 0
-                      ? `-${formatINR(ch.commission)}`
-                      : '₹0'}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-right text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                    {formatINR(ch.net)}
+              {analytics.channelStats.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={5}
+                    className="py-8 text-center text-xs text-muted-foreground"
+                  >
+                    No channel distributors added yet. Add channels from Settings &amp; Channels.
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                analytics.channelStats.map((ch) => (
+                  <TableRow key={ch.id}>
+                    <TableCell className="px-4 py-3">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium">
+                        <span
+                          className="size-2 rounded-full"
+                          style={{ backgroundColor: ch.color || '#4f46e5' }}
+                        />
+                        {ch.name}
+                      </span>
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-right text-xs font-medium text-muted-foreground">
+                      {ch.nightsSold}
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-right text-xs font-semibold">
+                      {formatINR(ch.gross)}
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-right text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {ch.commission > 0
+                        ? `-${formatINR(ch.commission)}`
+                        : '₹0'}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                      {formatINR(ch.net)}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
             <TableFooter>
               <TableRow>

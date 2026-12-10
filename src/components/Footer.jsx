@@ -1,58 +1,62 @@
-import React from 'react';
-import { LogOut } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { HOTEL_INFO } from '@/data/mockHotelData';
+import React, { useState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
-export default function Footer({ onNavigateTab, onLogout }) {
+export default function Footer({ onNavigateTab }) {
+  const [supportOpen, setSupportOpen] = useState(false);
+
   return (
-    <footer className="mt-auto border-t bg-card">
-      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-muted-foreground sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-foreground">
-            {HOTEL_INFO.name}
-          </span>
-          <span>•</span>
-          <span>© 2026 All rights reserved</span>
-        </div>
+    <>
+      <footer className="mt-auto border-t bg-card">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-muted-foreground sm:px-6 lg:px-8">
+          <span>© {new Date().getFullYear()} All rights reserved.</span>
 
-        <div className="flex flex-wrap items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onNavigateTab('dashboard')}
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-          >
-            Dashboard
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onNavigateTab('rooms')}
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-          >
-            Rooms List
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onNavigateTab('bookings')}
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-          >
-            Bookings
-          </Button>
-          <Separator orientation="vertical" className="mx-1 h-4" />
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onLogout}
-            className="h-7 gap-1 px-2 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
-          >
-            <LogOut className="size-3.5" />
-            <span>Log Out</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => onNavigateTab('privacy-policy')}
+              className="transition-colors hover:text-foreground"
+            >
+              Privacy Policy
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('terms-and-conditions')}
+              className="transition-colors hover:text-foreground"
+            >
+              Terms &amp; Conditions
+            </button>
+            <button
+              type="button"
+              onClick={() => setSupportOpen(true)}
+              className="transition-colors hover:text-foreground"
+            >
+              Support
+            </button>
+          </div>
         </div>
-      </div>
-    </footer>
+      </footer>
+
+      <Dialog open={supportOpen} onOpenChange={setSupportOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Support &amp; Help</DialogTitle>
+            <DialogDescription>
+              Technical assistance for property administrators and staff.
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            For account permissions, OTA channel API credentials, or database
+            backups, please contact your property administrator or system
+            support desk.
+          </p>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

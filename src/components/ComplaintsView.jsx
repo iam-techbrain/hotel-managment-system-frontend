@@ -7,6 +7,7 @@ import {
   Plus,
   BedDouble,
   UserCog,
+  Pencil,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -69,6 +70,7 @@ export default function ComplaintsView({
   staff,
   onCreateComplaint,
   onUpdateComplaintStatus,
+  onEditComplaint,
 }) {
   const [statusFilter, setStatusFilter] = useState('All');
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -386,6 +388,17 @@ export default function ComplaintsView({
                               }}
                             >
                               Resolve
+                            </Button>
+                          )}
+                          {onEditComplaint && (
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              onClick={() => onEditComplaint(item)}
+                              className="gap-1"
+                            >
+                              <Pencil className="size-3" />
+                              Edit
                             </Button>
                           )}
                         </div>

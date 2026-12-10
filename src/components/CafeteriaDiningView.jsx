@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ChefHat,
   BedDouble,
+  Pencil,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -70,6 +71,8 @@ export default function CafeteriaDiningView({
   onToggleMenuItem,
   onCreateOrder,
   onUpdateOrderStatus,
+  onEditMenuItem,
+  onEditOrder,
 }) {
   const [subTab, setSubTab] = useState('menu');
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -426,6 +429,17 @@ export default function CafeteriaDiningView({
                                 Mark Served
                               </Button>
                             )}
+                            {onEditOrder && (
+                              <Button
+                                size="xs"
+                                variant="outline"
+                                onClick={() => onEditOrder(ord)}
+                                className="gap-1"
+                              >
+                                <Pencil className="size-3" />
+                                Edit
+                              </Button>
+                            )}
                             {ord.paymentStatus !== 'Paid' &&
                               ord.status !== 'Cancelled' && (
                                 <Button
@@ -463,13 +477,15 @@ export default function CafeteriaDiningView({
                 </Button>
               ))}
             </div>
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => setIsAddMenuOpen(true)}
-            >
-              + Add Dish
-            </Button>
+            {isAdmin && (
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => setIsAddMenuOpen(true)}
+              >
+                + Add Dish
+              </Button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -504,13 +520,26 @@ export default function CafeteriaDiningView({
                     <span className="text-base font-bold">
                       {formatINR(item.price)}
                     </span>
-                    <Button
-                      size="xs"
-                      variant={item.available ? 'outline' : 'secondary'}
-                      onClick={() => onToggleMenuItem(item.id)}
-                    >
-                      {item.available ? 'Available' : 'Out of Stock'}
-                    </Button>
+                    <div className="flex items-center gap-1.5">
+                      {onEditMenuItem && (
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={() => onEditMenuItem(item)}
+                          className="gap-1"
+                        >
+                          <Pencil className="size-3" />
+                          Edit
+                        </Button>
+                      )}
+                      <Button
+                        size="xs"
+                        variant={item.available ? 'outline' : 'secondary'}
+                        onClick={() => onToggleMenuItem(item.id)}
+                      >
+                        {item.available ? 'Available' : 'Out of Stock'}
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
               </Card>

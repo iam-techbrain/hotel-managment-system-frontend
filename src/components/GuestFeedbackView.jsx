@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   BedDouble,
   Sparkles,
+  Pencil,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -65,6 +66,7 @@ export default function GuestFeedbackView({
   bookings,
   onCreateFeedback,
   onUpdateFeedbackStatus,
+  onEditFeedback,
 }) {
   const [statusFilter, setStatusFilter] = useState('All');
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -297,23 +299,38 @@ export default function GuestFeedbackView({
                 </div>
               </div>
 
-              {item.status !== 'Reviewed' && (
-                <div className="flex justify-end gap-1.5 border-t pt-2.5">
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    onClick={() =>
-                      onUpdateFeedbackStatus(item.id, 'Follow-Up Needed')
-                    }
-                  >
-                    Flag Follow-Up
-                  </Button>
-                  <Button
-                    size="xs"
-                    onClick={() => onUpdateFeedbackStatus(item.id, 'Reviewed')}
-                  >
-                    Mark Reviewed
-                  </Button>
+              {(item.status !== 'Reviewed' || onEditFeedback) && (
+                <div className="flex flex-wrap justify-end gap-1.5 border-t pt-2.5">
+                  {onEditFeedback && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => onEditFeedback(item)}
+                      className="gap-1"
+                    >
+                      <Pencil className="size-3" />
+                      Edit
+                    </Button>
+                  )}
+                  {item.status !== 'Reviewed' && (
+                    <>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() =>
+                          onUpdateFeedbackStatus(item.id, 'Follow-Up Needed')
+                        }
+                      >
+                        Flag Follow-Up
+                      </Button>
+                      <Button
+                        size="xs"
+                        onClick={() => onUpdateFeedbackStatus(item.id, 'Reviewed')}
+                      >
+                        Mark Reviewed
+                      </Button>
+                    </>
+                  )}
                 </div>
               )}
             </CardContent>

@@ -1,4 +1,21 @@
-export const TODAY_ISO = '2026-12-04';
+export function getTodayIso() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function addDaysIso(isoDate, days = 1) {
+  const base = isoDate ? new Date(`${isoDate}T00:00:00`) : new Date();
+  base.setDate(base.getDate() + days);
+  const y = base.getFullYear();
+  const m = String(base.getMonth() + 1).padStart(2, '0');
+  const d = String(base.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export const TODAY_ISO = getTodayIso();
 
 export const HOTEL_INFO = {
   name: 'Hotel Delta Dream',

@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Filter,
   CalendarDays,
+  Pencil,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -84,6 +85,7 @@ export default function StaffAttendanceView({
   monthlyAttendance = [],
   onAddStaff,
   onUpdateAttendance,
+  onEditStaff,
 }) {
   const [subTab, setSubTab] = useState('daily');
   const [selectedDate, setSelectedDate] = useState('2026-12-04');
@@ -476,6 +478,17 @@ export default function StaffAttendanceView({
                           </TableCell>
                           <TableCell className="whitespace-nowrap text-right">
                             <div className="flex flex-nowrap justify-end gap-1">
+                              {onEditStaff && (
+                                <Button
+                                  size="xs"
+                                  variant="outline"
+                                  className="h-7 gap-1 px-2 text-[11px]"
+                                  onClick={() => onEditStaff(member)}
+                                >
+                                  <Pencil className="size-3" />
+                                  Edit
+                                </Button>
+                              )}
                               {ATTENDANCE_OPTIONS.map((st) => (
                                 <Button
                                   key={st}

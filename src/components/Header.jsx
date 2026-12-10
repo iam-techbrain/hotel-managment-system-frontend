@@ -61,6 +61,8 @@ export default function Header({
     feedback: 'Guest Feedback',
     dataflow: 'Data Flow & Schema',
     settings: 'Settings & Channels',
+    'privacy-policy': 'Privacy Policy',
+    'terms-and-conditions': 'Terms & Conditions',
   };
 
   return (

@@ -64,6 +64,11 @@ export const hotelApi = {
       method: 'PATCH',
       body: JSON.stringify({ status, housekeepingNote }),
     }),
+  updateRoom: (number, payload) =>
+    request(`/rooms/${encodeURIComponent(number)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 
   getBookings: () => request('/bookings'),
   createBooking: (payload) =>
@@ -87,6 +92,11 @@ export const hotelApi = {
     request(`/bookings/${encodeURIComponent(id)}/pay`, {
       method: 'PATCH',
     }),
+  updateBooking: (id, payload) =>
+    request(`/bookings/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 
   getStaff: () => request('/staff'),
   getMonthlyAttendance: (month) =>
@@ -105,6 +115,11 @@ export const hotelApi = {
       method: 'PATCH',
       body: JSON.stringify({ attendanceStatus, checkInTime, date }),
     }),
+  updateStaff: (id, payload) =>
+    request(`/staff/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 
   getDriverTrips: () => request('/drivers/trips'),
   createDriverTrip: (payload) =>
@@ -117,6 +132,11 @@ export const hotelApi = {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),
+  updateDriverTrip: (id, payload) =>
+    request(`/drivers/trips/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 
   getMenuItems: () => request('/dining/menu'),
   createMenuItem: (payload) =>
@@ -128,6 +148,11 @@ export const hotelApi = {
     request(`/dining/menu/${encodeURIComponent(id)}/toggle`, {
       method: 'PATCH',
     }),
+  updateMenuItem: (id, payload) =>
+    request(`/dining/menu/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
   getOrders: () => request('/dining/orders'),
   createOrder: (payload) =>
     request('/dining/orders', {
@@ -138,6 +163,11 @@ export const hotelApi = {
     request(`/dining/orders/${encodeURIComponent(id)}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status, paymentStatus }),
+    }),
+  updateOrder: (id, payload) =>
+    request(`/dining/orders/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
     }),
 
   getComplaints: () => request('/complaints'),
@@ -151,6 +181,11 @@ export const hotelApi = {
       method: 'PATCH',
       body: JSON.stringify({ status, resolutionNote, assignedTo }),
     }),
+  updateComplaint: (id, payload) =>
+    request(`/complaints/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 
   getFeedbacks: () => request('/feedback'),
   createFeedback: (payload) =>
@@ -162,6 +197,31 @@ export const hotelApi = {
     request(`/feedback/${encodeURIComponent(id)}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
+    }),
+  updateFeedback: (id, payload) =>
+    request(`/feedback/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  getChannels: () => request('/channels'),
+  createChannel: (payload) =>
+    request('/channels', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateChannel: (id, payload) =>
+    request(`/channels/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  toggleChannel: (id) =>
+    request(`/channels/${encodeURIComponent(id)}/toggle`, {
+      method: 'PATCH',
+    }),
+  deleteChannel: (id) =>
+    request(`/channels/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     }),
 
   login: async (credentials) => {

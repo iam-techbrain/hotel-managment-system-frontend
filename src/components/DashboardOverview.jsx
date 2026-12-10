@@ -122,6 +122,7 @@ export function DashboardSkeleton() {
 export default function DashboardOverview({
   rooms,
   bookings,
+  channels = [],
   dateFilter,
   isLoading = false,
   onCheckIn,
@@ -163,12 +164,10 @@ export default function DashboardOverview({
       .reduce((sum, b) => sum + b.amount, 0);
     const otaRevenue = totalRevenue - directRevenue;
 
-    const periodTrend =
-      dateFilter === 'today'
-        ? '+12.4%'
-        : dateFilter === '7days'
-          ? '+18.6%'
-          : '+22.1%';
+    const checkedInCount = periodBookings.filter(
+      (b) => b.status === 'Checked-In'
+    ).length;
+    const periodTrend = `${checkedInCount} checked-in`;
 
     return {
       totalBookingsCount: periodBookings.length,
@@ -189,9 +188,23 @@ export default function DashboardOverview({
     const totalRev = periodBookings.reduce((sum, b) => sum + b.amount, 0);
     const totalCount = periodBookings.length;
 
-    return CHANNEL_ORDER.map((key) => {
-      const ch = CHANNELS[key];
-      const chBookings = periodBookings.filter((b) => b.channel === key);
+    const list =
+      channels.length > 0
+        ? channels
+        : periodBookings.some((b) => b.channel === 'DIRECT')
+          ? [
+              {
+                id: 'DIRECT',
+                label: 'Direct / Walk-in',
+                color: '#059669',
+              },
+            ]
+          : [];
+
+    return list.map((ch) => {
+      const chBookings = periodBookings.filter(
+        (b) => b.channel === ch.id || b.sourceLabel === ch.label
+      );
       const revenue = chBookings.reduce((sum, b) => sum + b.amount, 0);
       const count = chBookings.length;
       const revShare = totalRev > 0 ? Math.round((revenue / totalRev) * 100) : 0;
@@ -200,17 +213,15 @@ export default function DashboardOverview({
 
       return {
         ...ch,
-        analyticsColor:
-          ANALYTICS_CHANNEL_COLORS[key]?.color || ch.accentColor,
-        analyticsBarClass:
-          ANALYTICS_CHANNEL_COLORS[key]?.barClass || ch.barClass,
+        name: ch.label,
+        analyticsColor: ch.color || '#4f46e5',
         count,
         revenue,
         revShare,
         countShare,
       };
     });
-  }, [periodBookings]);
+  }, [periodBookings, channels]);
 
   const arrivalsToday = useMemo(
     () =>
@@ -268,7 +279,11 @@ export default function DashboardOverview({
             </div>
           </CardContent>
           <CardFooter className="justify-between border-t px-5 pt-3 text-xs text-muted-foreground">
-            <span>4 OTAs &amp; Direct Desk</span>
+            <span>
+              {channels.length > 0
+                ? `${channels.length} Active Channels`
+                : 'Direct & Walk-in'}
+            </span>
             <span className="font-semibold text-foreground">{periodLabel}</span>
           </CardFooter>
         </Card>
@@ -303,7 +318,7 @@ export default function DashboardOverview({
               variant="outline"
               className="border-sky-200 bg-sky-50 text-[11px] font-semibold text-sky-700 dark:border-sky-500/30 dark:bg-sky-950/50 dark:text-sky-300"
             >
-              16 Rooms
+              {kpis.totalRooms} Rooms
             </Badge>
           </CardFooter>
         </Card>
@@ -432,18 +447,29 @@ export default function DashboardOverview({
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
             <div className="space-y-3 lg:col-span-8">
-              {channelBreakdown.map((ch) => (
-                <div
-                  key={ch.id}
-                  className="rounded-xl border bg-muted/30 p-3.5 transition-colors hover:bg-muted/50"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <ChannelBadge channelKey={ch.id} />
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {ch.count} {ch.count === 1 ? 'booking' : 'bookings'}
-                      </span>
-                    </div>
+              {channelBreakdown.length === 0 ? (
+                <div className="rounded-xl border border-dashed py-8 text-center text-xs text-muted-foreground">
+                  No channel distributors configured yet. Add channels from Settings &amp; Channels.
+                </div>
+              ) : (
+                channelBreakdown.map((ch) => (
+                  <div
+                    key={ch.id}
+                    className="rounded-xl border bg-muted/30 p-3.5 transition-colors hover:bg-muted/50"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-3">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-0.5 text-xs font-medium">
+                          <span
+                            className="size-2 rounded-full"
+                            style={{ backgroundColor: ch.analyticsColor }}
+                          />
+                          {ch.name}
+                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {ch.count} {ch.count === 1 ? 'booking' : 'bookings'}
+                        </span>
+                      </div>
 
                     <div className="flex items-center gap-4">
                       <span className="text-sm font-bold">
@@ -457,14 +483,16 @@ export default function DashboardOverview({
 
                   <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ${ch.analyticsBarClass}`}
+                      className="h-full rounded-full transition-all duration-500"
                       style={{
+                        backgroundColor: ch.analyticsColor,
                         width: `${Math.max(ch.revShare, ch.count > 0 ? 4 : 0)}%`,
                       }}
                     />
                   </div>
                 </div>
-              ))}
+                ))
+              )}
             </div>
 
             <div className="flex flex-col items-center justify-center rounded-xl border bg-muted/30 p-4 lg:col-span-4">

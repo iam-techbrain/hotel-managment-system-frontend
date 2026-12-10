@@ -16,6 +16,7 @@ import {
   Tv,
   Lock,
   Layers,
+  Pencil,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -97,6 +98,7 @@ export default function RoomGrid({
   onOpenHallBooking,
   onAddRoom,
   onAddFloor,
+  onEditRoom,
 }) {
   const [floorFilter, setFloorFilter] = useState('All');
   const [typeFilter, setTypeFilter] = useState('All');
@@ -521,6 +523,17 @@ export default function RoomGrid({
               </div>
 
               <div className="flex items-center gap-2">
+                {onEditRoom && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onEditRoom(hall)}
+                    className="gap-1.5"
+                  >
+                    <Pencil className="size-3.5" />
+                    Edit Hall
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant="outline"
@@ -832,10 +845,33 @@ export default function RoomGrid({
                           / night
                         </span>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary opacity-85 group-hover:opacity-100">
-                        <Sparkles className="size-3" />
-                        Details
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {onEditRoom && (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onEditRoom(room);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onEditRoom(room);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:border-primary/40 hover:text-primary"
+                          >
+                            <Pencil className="size-2.5" />
+                            Edit
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary opacity-85 group-hover:opacity-100">
+                          <Sparkles className="size-3" />
+                          Details
+                        </span>
+                      </div>
                     </div>
                   </button>
                 );

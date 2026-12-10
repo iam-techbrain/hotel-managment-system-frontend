@@ -38,6 +38,7 @@ import {
 import {
   BANQUET_HALL,
   TODAY_ISO,
+  addDaysIso,
   formatINR,
   calculateNights,
 } from '@/data/mockHotelData';
@@ -134,7 +135,7 @@ export default function NewBookingModal({
   // Room booking state
   const [roomNumber, setRoomNumber] = useState('');
   const [checkIn, setCheckIn] = useState(TODAY_ISO);
-  const [checkOut, setCheckOut] = useState('2026-12-06');
+  const [checkOut, setCheckOut] = useState(() => addDaysIso(TODAY_ISO, 1));
   const [checkInTime, setCheckInTime] = useState('12:00 PM');
   const [checkOutTime, setCheckOutTime] = useState('11:00 AM');
   const [sourceLabel, setSourceLabel] = useState('Walk-in');
@@ -182,7 +183,7 @@ export default function NewBookingModal({
           : hallRooms[0];
       setHallRoomNumber(initialHall?.number || '101');
       setCheckIn(TODAY_ISO);
-      setCheckOut('2026-12-06');
+      setCheckOut(addDaysIso(TODAY_ISO, 1));
       setCheckInTime('12:00 PM');
       setCheckOutTime('11:00 AM');
       setSourceLabel('Walk-in');

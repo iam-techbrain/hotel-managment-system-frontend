@@ -297,83 +297,15 @@ export default function AppSidebar({
         </SidebarGroup>
       </SidebarContent>
 
-      {/* Footer User Menu */}
-      <SidebarFooter className="border-t border-sidebar-border">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton
-                  size="lg"
-                  title={currentUser?.name || 'John Carter'}
-                  className="cursor-pointer data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                >
-                  <Avatar className="h-8 w-8 rounded-lg">
-                    <AvatarFallback className="rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
-                      {getUserInitials(currentUser?.name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-semibold">
-                      {currentUser?.name || 'John Carter'}
-                    </span>
-                    <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                      <ShieldCheck className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                      {currentUser?.role || 'Front Desk'} •{' '}
-                      {currentUser?.shift || 'Morning A'}
-                    </span>
-                  </div>
-                  <ChevronsUpDown className="ml-auto size-4" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="w-60 rounded-lg"
-                side={isMobile ? 'bottom' : 'right'}
-                align="end"
-                sideOffset={6}
-              >
-                <DropdownMenuLabel className="p-0 font-normal">
-                  <div className="flex items-center gap-2.5 px-2 py-2 text-left text-sm">
-                    <Avatar className="h-9 w-9 rounded-lg">
-                      <AvatarFallback className="rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
-                        {getUserInitials(currentUser?.name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="grid flex-1 text-left text-sm leading-tight">
-                      <span className="truncate font-semibold">
-                        {currentUser?.name || 'John Carter'}
-                      </span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {currentUser?.role || 'Front Desk Manager'}
-                      </span>
-                      <span className="truncate text-[11px] text-muted-foreground">
-                        ID: {currentUser?.staffId || 'FD-MANAGER'} •{' '}
-                        {currentUser?.shift || 'Morning A'}
-                      </span>
-                    </div>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onOpenProfile}>
-                  <User className="mr-2 size-4" />
-                  <span>Profile</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={onOpenSettings}>
-                  <Settings className="mr-2 size-4" />
-                  <span>Settings</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={onLogout}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <LogOut className="mr-2 size-4" />
-                  <span>Log out</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      {/* Clean Minimal Footer */}
+      <SidebarFooter className="border-t border-sidebar-border px-3 py-2.5 group-data-[collapsible=icon]:hidden">
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <span className="size-1.5 rounded-full bg-emerald-500" />
+            PMS Connected
+          </span>
+          <span className="font-mono">v1.0</span>
+        </div>
       </SidebarFooter>
 
       {/* Interactive Edge Rail for Quick Collapse/Expand */}

@@ -15,6 +15,7 @@ import {
   Clock,
   CheckCircle2,
   BedDouble,
+  Pencil,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -83,6 +84,7 @@ export default function BookingsTable({
   onSelectRoomByNumber,
   onGenerateBill,
   onOpenHallBooking,
+  onEditBooking,
 }) {
   const [bookingScope, setBookingScope] = useState('all'); // 'all' | 'rooms' | 'hall'
   const [searchQuery, setSearchQuery] = useState('');
@@ -645,6 +647,19 @@ export default function BookingsTable({
                                 Mark Paid
                               </Button>
                             )}
+
+                          {onEditBooking && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onEditBooking(row)}
+                              className="w-24 gap-1"
+                              title="Edit Booking"
+                            >
+                              <Pencil className="size-3 shrink-0" />
+                              Edit
+                            </Button>
+                          )}
 
                           {row.status !== 'Cancelled' ? (
                             <Button

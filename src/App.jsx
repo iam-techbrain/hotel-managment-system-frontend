@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import {
   useHotelStore,
@@ -20,8 +20,10 @@ import ComplaintsView from '@/components/ComplaintsView';
 import GuestFeedbackView from '@/components/GuestFeedbackView';
 import DataFlowView from '@/components/DataFlowView';
 import SettingsView from '@/components/SettingsView';
+import LegalPageView from '@/components/LegalPageView';
 import NewBookingModal from '@/components/NewBookingModal';
 import RoomInvoiceModal from '@/components/RoomInvoiceModal';
+import AdminEditDialog from '@/components/AdminEditDialog';
 import Footer from '@/components/Footer';
 import LoginScreen from '@/components/LoginScreen';
 import {
@@ -99,7 +101,28 @@ export default function App() {
     updateComplaintStatus,
     createFeedback,
     updateFeedbackStatus,
+    updateRoom,
+    updateBooking,
+    updateStaff,
+    updateDriverTrip,
+    updateMenuItem,
+    updateDiningOrder,
+    updateComplaint,
+    updateFeedback,
   } = useHotelStore();
+
+  const [editTarget, setEditTarget] = useState(null);
+
+  const handleSaveAdminEdit = (type, originalItem, payload) => {
+    if (type === 'room') updateRoom(originalItem.number, payload);
+    else if (type === 'booking') updateBooking(originalItem.id, payload);
+    else if (type === 'staff') updateStaff(originalItem.id, payload);
+    else if (type === 'trip') updateDriverTrip(originalItem.id, payload);
+    else if (type === 'menu') updateMenuItem(originalItem.id, payload);
+    else if (type === 'order') updateDiningOrder(originalItem.id, payload);
+    else if (type === 'complaint') updateComplaint(originalItem.id, payload);
+    else if (type === 'feedback') updateFeedback(originalItem.id, payload);
+  };
 
   const isAdmin = isAdminUser(currentUser);
   const allowedTabs = useMemo(() => getAllowedTabs(currentUser), [currentUser]);
@@ -265,6 +288,7 @@ export default function App() {
             <DashboardOverview
               rooms={rooms}
               bookings={bookings}
+              channels={channels}
               dateFilter={dateFilter}
               isLoading={isInitialLoading}
               onCheckIn={checkIn}
@@ -285,6 +309,9 @@ export default function App() {
               onOpenHallBooking={openHallBooking}
               onAddRoom={isAdmin ? createRoom : undefined}
               onAddFloor={isAdmin ? addFloor : undefined}
+              onEditRoom={
+                isAdmin ? (room) => setEditTarget({ type: 'room', item: room }) : undefined
+              }
             />
           )}
 
@@ -300,11 +327,20 @@ export default function App() {
               }
               onGenerateBill={(bookingId) => setInvoiceBookingId(bookingId)}
               onOpenHallBooking={openHallBooking}
+              onEditBooking={
+                isAdmin
+                  ? (booking) => setEditTarget({ type: 'booking', item: booking })
+                  : undefined
+              }
             />
           )}
 
           {activeTab === 'analytics' && (
-            <AnalyticsReports rooms={rooms} bookings={bookings} />
+            <AnalyticsReports
+              rooms={rooms}
+              bookings={bookings}
+              channels={channels}
+            />
           )}
 
           {activeTab === 'drivers' && (
@@ -315,6 +351,11 @@ export default function App() {
               bookings={bookings}
               onCreateTrip={createDriverTrip}
               onUpdateTripStatus={updateDriverTripStatus}
+              onEditTrip={
+                isAdmin
+                  ? (trip) => setEditTarget({ type: 'trip', item: trip })
+                  : undefined
+              }
             />
           )}
 
@@ -329,6 +370,16 @@ export default function App() {
               onToggleMenuItem={toggleMenuItem}
               onCreateOrder={createDiningOrder}
               onUpdateOrderStatus={updateDiningOrderStatus}
+              onEditMenuItem={
+                isAdmin
+                  ? (item) => setEditTarget({ type: 'menu', item })
+                  : undefined
+              }
+              onEditOrder={
+                isAdmin
+                  ? (order) => setEditTarget({ type: 'order', item: order })
+                  : undefined
+              }
             />
           )}
 
@@ -339,6 +390,11 @@ export default function App() {
               monthlyAttendance={monthlyAttendance}
               onAddStaff={addStaff}
               onUpdateAttendance={updateStaffAttendance}
+              onEditStaff={
+                isAdmin
+                  ? (member) => setEditTarget({ type: 'staff', item: member })
+                  : undefined
+              }
             />
           )}
 
@@ -350,6 +406,11 @@ export default function App() {
               staff={staff}
               onCreateComplaint={createComplaint}
               onUpdateComplaintStatus={updateComplaintStatus}
+              onEditComplaint={
+                isAdmin
+                  ? (item) => setEditTarget({ type: 'complaint', item })
+                  : undefined
+              }
             />
           )}
 
@@ -360,6 +421,11 @@ export default function App() {
               bookings={bookings}
               onCreateFeedback={createFeedback}
               onUpdateFeedbackStatus={updateFeedbackStatus}
+              onEditFeedback={
+                isAdmin
+                  ? (item) => setEditTarget({ type: 'feedback', item })
+                  : undefined
+              }
             />
           )}
 
@@ -396,9 +462,22 @@ export default function App() {
                 </p>
               </div>
             ))}
+          {activeTab === 'privacy-policy' && (
+            <LegalPageView
+              type="privacy"
+              onBack={() => navigateToTab('dashboard')}
+            />
+          )}
+
+          {activeTab === 'terms-and-conditions' && (
+            <LegalPageView
+              type="terms"
+              onBack={() => navigateToTab('dashboard')}
+            />
+          )}
         </div>
 
-        <Footer onNavigateTab={navigateToTab} onLogout={logout} />
+        <Footer onNavigateTab={navigateToTab} />
       </SidebarInset>
 
       {/* Room Detail Slide-over Sheet */}
@@ -456,6 +535,13 @@ export default function App() {
         onOpenChange={setIsSettingsOpen}
         settings={pmsSettings}
         onSaveSettings={saveSettings}
+      />
+
+      {/* Admin Universal Edit Dialog */}
+      <AdminEditDialog
+        target={editTarget}
+        onClose={() => setEditTarget(null)}
+        onSave={handleSaveAdminEdit}
       />
     </SidebarProvider>
   );

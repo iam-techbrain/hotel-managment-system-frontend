@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
-import { CHANNELS } from '@/data/mockHotelData';
 import { hotelApi, clearAuthToken } from '@/lib/api';
 
 export const VALID_TABS = [
@@ -15,6 +14,8 @@ export const VALID_TABS = [
   'feedback',
   'dataflow',
   'settings',
+  'privacy-policy',
+  'terms-and-conditions',
 ];
 
 export function getTabFromPath() {
@@ -36,20 +37,21 @@ export function isAdminUser(user) {
 }
 
 export function getAllowedTabs(user) {
+  const legalTabs = ['privacy-policy', 'terms-and-conditions'];
   if (isAdminUser(user)) return VALID_TABS;
   const role = (user?.role || '').toLowerCase();
   if (role === 'driver') {
-    return ['drivers', 'staff', 'complaints'];
+    return ['drivers', 'staff', 'complaints', ...legalTabs];
   }
   if (role === 'chef' || role === 'waiter') {
-    return ['dining', 'staff', 'complaints'];
+    return ['dining', 'staff', 'complaints', ...legalTabs];
   }
   if (
     role === 'housekeeping' ||
     role === 'maintenance' ||
     role === 'security'
   ) {
-    return ['rooms', 'complaints', 'staff'];
+    return ['rooms', 'complaints', 'staff', ...legalTabs];
   }
   return VALID_TABS.filter((t) => t !== 'settings');
 }
@@ -64,15 +66,6 @@ const DEFAULT_ADMIN_USER = {
   phone: '+91 98450 00112',
 };
 
-const DEFAULT_CHANNEL_LIST = Object.values(CHANNELS).map((ch) => ({
-  id: ch.id,
-  label: ch.name,
-  commissionRate: ch.commissionRate,
-  color: ch.accentColor,
-  active: true,
-  isCustom: false,
-}));
-
 function loadStoredUser() {
   try {
     const raw = sessionStorage.getItem('hotel_pms_user');
@@ -81,27 +74,6 @@ function loadStoredUser() {
     // Ignore storage error
   }
   return DEFAULT_ADMIN_USER;
-}
-
-function loadStoredChannels() {
-  try {
-    const raw = localStorage.getItem('hotel_pms_channels');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {
-    // Ignore storage error
-  }
-  return DEFAULT_CHANNEL_LIST;
-}
-
-function persistChannels(channels) {
-  try {
-    localStorage.setItem('hotel_pms_channels', JSON.stringify(channels));
-  } catch {
-    // Ignore storage error
-  }
 }
 
 export const useHotelStore = create((set, get) => ({
@@ -139,7 +111,7 @@ export const useHotelStore = create((set, get) => ({
   diningOrders: [],
   complaints: [],
   feedbacks: [],
-  channels: loadStoredChannels(),
+  channels: [],
 
   // UI Setters
   setDateFilter: (dateFilter) => set({ dateFilter }),
@@ -183,6 +155,7 @@ export const useHotelStore = create((set, get) => ({
         apiOrders,
         apiComplaints,
         apiFeedbacks,
+        apiChannels,
       ] = await Promise.all([
         hotelApi.getRooms(),
         hotelApi.getBookings(),
@@ -193,6 +166,7 @@ export const useHotelStore = create((set, get) => ({
         hotelApi.getOrders(),
         hotelApi.getComplaints(),
         hotelApi.getFeedbacks(),
+        hotelApi.getChannels(),
       ]);
 
       set({
@@ -207,6 +181,7 @@ export const useHotelStore = create((set, get) => ({
         diningOrders: Array.isArray(apiOrders) ? apiOrders : [],
         complaints: Array.isArray(apiComplaints) ? apiComplaints : [],
         feedbacks: Array.isArray(apiFeedbacks) ? apiFeedbacks : [],
+        channels: Array.isArray(apiChannels) ? apiChannels : [],
       });
     } catch (err) {
       const msg =
@@ -276,8 +251,8 @@ export const useHotelStore = create((set, get) => ({
     toast.success('PMS settings saved');
   },
 
-  // Channel Distributor Actions
-  addChannel: ({
+  // Channel Distributor Actions (persisted in SQLite via /api/channels)
+  addChannel: async ({
     name,
     commissionRate,
     color,
@@ -286,49 +261,75 @@ export const useHotelStore = create((set, get) => ({
     webhookUrl = '',
     notes = '',
   }) => {
-    const id = name
-      .toUpperCase()
-      .replace(/[^A-Z0-9]+/g, '_')
-      .replace(/^_|_$/g, '');
-    const next = [
-      ...get().channels,
-      {
-        id: id || `CH_${Date.now()}`,
-        label: name,
-        commissionRate,
-        color,
-        apiBaseUrl,
-        apiKey,
-        webhookUrl,
-        notes,
-        active: true,
-        isCustom: true,
-      },
-    ];
-    persistChannels(next);
-    set({ channels: next });
+    const id =
+      name
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '_')
+        .replace(/^_|_$/g, '') || `CH_${Date.now()}`;
+    const payload = {
+      id,
+      label: name,
+      commissionRate,
+      color,
+      apiBaseUrl,
+      apiKey,
+      webhookUrl,
+      notes,
+      active: true,
+      isCustom: true,
+    };
+    let created = payload;
+    try {
+      created = await hotelApi.createChannel(payload);
+    } catch (err) {
+      toast.error(err?.message || 'Failed to save channel to database');
+      return;
+    }
+    set((state) => ({ channels: [...state.channels, created] }));
   },
 
-  updateChannel: (id, patch) => {
-    const next = get().channels.map((c) =>
-      c.id === id ? { ...c, ...patch } : c
-    );
-    persistChannels(next);
-    set({ channels: next });
+  updateChannel: async (id, patch) => {
+    set((state) => ({
+      channels: state.channels.map((c) =>
+        c.id === id ? { ...c, ...patch } : c
+      ),
+    }));
+    try {
+      const updated = await hotelApi.updateChannel(id, patch);
+      set((state) => ({
+        channels: state.channels.map((c) => (c.id === id ? updated : c)),
+      }));
+    } catch (err) {
+      toast.error(err?.message || 'Failed to update channel');
+    }
   },
 
-  toggleChannel: (id) => {
-    const next = get().channels.map((c) =>
-      c.id === id ? { ...c, active: c.active === false } : c
-    );
-    persistChannels(next);
-    set({ channels: next });
+  toggleChannel: async (id) => {
+    set((state) => ({
+      channels: state.channels.map((c) =>
+        c.id === id ? { ...c, active: c.active === false } : c
+      ),
+    }));
+    try {
+      const updated = await hotelApi.toggleChannel(id);
+      set((state) => ({
+        channels: state.channels.map((c) => (c.id === id ? updated : c)),
+      }));
+    } catch (err) {
+      toast.error(err?.message || 'Failed to toggle channel');
+    }
   },
 
-  deleteChannel: (id) => {
-    const next = get().channels.filter((c) => c.id !== id);
-    persistChannels(next);
-    set({ channels: next });
+  deleteChannel: async (id) => {
+    set((state) => ({
+      channels: state.channels.filter((c) => c.id !== id),
+    }));
+    try {
+      await hotelApi.deleteChannel(id);
+      toast.info('Channel removed.');
+    } catch (err) {
+      toast.error(err?.message || 'Failed to delete channel');
+    }
   },
 
   // Booking & Room Actions
@@ -931,5 +932,154 @@ export const useHotelStore = create((set, get) => ({
     }));
     hotelApi.updateFeedbackStatus(feedbackId, status).catch(() => {});
     toast.success(`Feedback ${feedbackId} marked ${status}.`);
+  },
+
+  // Admin Full-Edit Actions
+  updateRoom: async (number, patch) => {
+    set((state) => ({
+      rooms: state.rooms.map((r) =>
+        r.number === number ? { ...r, ...patch } : r
+      ),
+    }));
+    try {
+      const updated = await hotelApi.updateRoom(number, patch);
+      set((state) => ({
+        rooms: state.rooms.map((r) => (r.number === number ? updated : r)),
+      }));
+    } catch {
+      // Keep optimistic update
+    }
+    toast.success(`Room / Hall ${number} updated.`);
+  },
+
+  updateBooking: async (id, patch) => {
+    const existing = get().bookings.find((b) => b.id === id);
+    const nextCheckIn = patch.checkIn ?? existing?.checkIn;
+    const nextCheckOut = patch.checkOut ?? existing?.checkOut;
+    let nextNights = patch.nights ?? existing?.nights ?? 1;
+    if (nextCheckIn && nextCheckOut) {
+      const diff = Math.round(
+        (new Date(`${nextCheckOut}T00:00:00`) -
+          new Date(`${nextCheckIn}T00:00:00`)) /
+          (1000 * 60 * 60 * 24)
+      );
+      nextNights = diff > 0 ? diff : 1;
+    }
+    const finalPatch = { ...patch, nights: nextNights };
+
+    set((state) => ({
+      bookings: state.bookings.map((b) =>
+        b.id === id ? { ...b, ...finalPatch } : b
+      ),
+    }));
+    try {
+      const updated = await hotelApi.updateBooking(id, finalPatch);
+      set((state) => ({
+        bookings: state.bookings.map((b) => (b.id === id ? updated : b)),
+      }));
+    } catch {
+      // Keep optimistic update
+    }
+    toast.success(`Booking #${id} updated.`);
+  },
+
+  updateStaff: async (id, patch) => {
+    set((state) => ({
+      staff: state.staff.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+    }));
+    try {
+      const updated = await hotelApi.updateStaff(id, patch);
+      set((state) => ({
+        staff: state.staff.map((s) => (s.id === id ? updated : s)),
+      }));
+    } catch {
+      // Keep optimistic update
+    }
+    toast.success('Staff member updated.');
+  },
+
+  updateDriverTrip: async (id, patch) => {
+    set((state) => ({
+      driverTrips: state.driverTrips.map((t) =>
+        t.id === id ? { ...t, ...patch } : t
+      ),
+    }));
+    try {
+      const updated = await hotelApi.updateDriverTrip(id, patch);
+      set((state) => ({
+        driverTrips: state.driverTrips.map((t) => (t.id === id ? updated : t)),
+      }));
+    } catch {
+      // Keep optimistic update
+    }
+    toast.success(`Trip ${id} updated.`);
+  },
+
+  updateMenuItem: async (id, patch) => {
+    set((state) => ({
+      menuItems: state.menuItems.map((m) =>
+        m.id === id ? { ...m, ...patch } : m
+      ),
+    }));
+    try {
+      const updated = await hotelApi.updateMenuItem(id, patch);
+      set((state) => ({
+        menuItems: state.menuItems.map((m) => (m.id === id ? updated : m)),
+      }));
+    } catch {
+      // Keep optimistic update
+    }
+    toast.success('Menu item updated.');
+  },
+
+  updateDiningOrder: async (id, patch) => {
+    set((state) => ({
+      diningOrders: state.diningOrders.map((o) =>
+        o.id === id ? { ...o, ...patch } : o
+      ),
+    }));
+    try {
+      const updated = await hotelApi.updateOrder(id, patch);
+      set((state) => ({
+        diningOrders: state.diningOrders.map((o) => (o.id === id ? updated : o)),
+      }));
+    } catch {
+      // Keep optimistic update
+    }
+    toast.success(`Order ${id} updated.`);
+  },
+
+  updateComplaint: async (id, patch) => {
+    set((state) => ({
+      complaints: state.complaints.map((c) =>
+        c.id === id ? { ...c, ...patch } : c
+      ),
+    }));
+    try {
+      const updated = await hotelApi.updateComplaint(id, patch);
+      set((state) => ({
+        complaints: state.complaints.map((c) => (c.id === id ? updated : c)),
+      }));
+    } catch {
+      // Keep optimistic update
+    }
+    toast.success(`Complaint ${id} updated.`);
+  },
+
+  updateFeedback: async (id, patch) => {
+    set((state) => ({
+      feedbacks: state.feedbacks.map((f) =>
+        f.id === id ? { ...f, ...patch } : f
+      ),
+    }));
+    try {
+      const updated = await hotelApi.updateFeedback(id, patch);
+      set((state) => ({
+        feedbacks: state.feedbacks.map((f) => (f.id === id ? updated : f)),
+      }));
+    } catch {
+      // Keep optimistic update
+    }
+    toast.success(`Feedback ${id} updated.`);
   },
 }));
