@@ -79,6 +79,7 @@ const ATTENDANCE_BADGE_CLASS = {
 };
 
 export default function StaffAttendanceView({
+  isAdmin = false,
   staff,
   monthlyAttendance = [],
   onAddStaff,
@@ -223,10 +224,12 @@ export default function StaffAttendanceView({
             Daily attendance updates monthly Present, Half-Day, Absent &amp; On Leave counts with day-wise JSON
           </p>
         </div>
-        <Button size="sm" onClick={() => setIsAddOpen(true)} className="gap-1.5">
-          <Plus className="size-4" />
-          Add Staff / Driver
-        </Button>
+        {isAdmin && (
+          <Button size="sm" onClick={() => setIsAddOpen(true)} className="gap-1.5">
+            <Plus className="size-4" />
+            Add Staff / Driver
+          </Button>
+        )}
       </div>
 
       {/* KPI Summary */}
@@ -423,8 +426,8 @@ export default function StaffAttendanceView({
                               </p>
                             )}
                           </TableCell>
-                          <TableCell className="min-w-[180px] whitespace-normal">
-                            <div className="flex flex-wrap gap-1 text-[11px] font-medium">
+                          <TableCell className="whitespace-nowrap">
+                            <div className="flex flex-nowrap items-center gap-1 text-[11px] font-medium">
                               <Badge
                                 variant="outline"
                                 className="border-emerald-200 bg-emerald-50 text-emerald-700"
@@ -471,8 +474,8 @@ export default function StaffAttendanceView({
                               {member.dayStatus}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex flex-wrap justify-end gap-1">
+                          <TableCell className="whitespace-nowrap text-right">
+                            <div className="flex flex-nowrap justify-end gap-1">
                               {ATTENDANCE_OPTIONS.map((st) => (
                                 <Button
                                   key={st}
@@ -640,7 +643,7 @@ export default function StaffAttendanceView({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Rajesh Verma"
+                  placeholder="Enter full name"
                 />
               </div>
               <div className="space-y-1.5">
@@ -650,16 +653,16 @@ export default function StaffAttendanceView({
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98450 XXXXX"
+                  placeholder="Enter phone number"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label>Role</Label>
                 <Select value={role} onValueChange={setRole}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -672,10 +675,10 @@ export default function StaffAttendanceView({
                 </Select>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label>Shift</Label>
                 <Select value={shift} onValueChange={setShift}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -688,13 +691,13 @@ export default function StaffAttendanceView({
                 </Select>
               </div>
 
-              <div className="space-y-1.5">
-                <Label>Attendance ({selectedDate})</Label>
+              <div className="min-w-0 space-y-1.5">
+                <Label title={`Attendance (${selectedDate})`}>Attendance</Label>
                 <Select
                   value={attendanceStatus}
                   onValueChange={setAttendanceStatus}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -717,7 +720,7 @@ export default function StaffAttendanceView({
                   id="staff-vehicle"
                   value={vehicleAssigned}
                   onChange={(e) => setVehicleAssigned(e.target.value)}
-                  placeholder="e.g. KA-03-MN-4821 (Innova Crysta)"
+                  placeholder="Enter vehicle number & model"
                 />
               </div>
             )}

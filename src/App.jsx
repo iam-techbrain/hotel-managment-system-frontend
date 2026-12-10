@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import { CHANNELS } from '@/data/mockHotelData';
 import { hotelApi, clearAuthToken } from '@/lib/api';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/Sidebar';
@@ -16,6 +17,7 @@ import StaffAttendanceView from '@/components/StaffAttendanceView';
 import ComplaintsView from '@/components/ComplaintsView';
 import GuestFeedbackView from '@/components/GuestFeedbackView';
 import DataFlowView from '@/components/DataFlowView';
+import SettingsView from '@/components/SettingsView';
 import NewBookingModal from '@/components/NewBookingModal';
 import RoomInvoiceModal from '@/components/RoomInvoiceModal';
 import Footer from '@/components/Footer';
@@ -25,16 +27,103 @@ import {
   SettingsDialog,
 } from '@/components/UserAccountDialogs';
 
+const VALID_TABS = [
+  'dashboard',
+  'rooms',
+  'bookings',
+  'analytics',
+  'drivers',
+  'dining',
+  'staff',
+  'complaints',
+  'feedback',
+  'dataflow',
+  'settings',
+];
+
+function getTabFromPath() {
+  try {
+    const slug = window.location.pathname
+      .replace(/^\/+|\/+$/g, '')
+      .toLowerCase();
+    return VALID_TABS.includes(slug) ? slug : 'dashboard';
+  } catch {
+    return 'dashboard';
+  }
+}
+
+const DEFAULT_CHANNEL_LIST = Object.values(CHANNELS).map((ch) => ({
+  id: ch.id,
+  label: ch.name,
+  commissionRate: ch.commissionRate,
+  color: ch.accentColor,
+  active: true,
+  isCustom: false,
+}));
+
+function loadStoredChannels() {
+  try {
+    const raw = localStorage.getItem('hotel_pms_channels');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return DEFAULT_CHANNEL_LIST;
+}
+
+const DEFAULT_ADMIN_USER = {
+  name: 'Hotel Admin',
+  role: 'Hotel Owner / Admin',
+  accountType: 'admin',
+  shift: 'Full Day',
+  staffId: 'ADMIN-01',
+  email: 'admin@deltadream.in',
+  phone: '+91 98450 00112',
+};
+
+function loadStoredUser() {
+  try {
+    const raw = sessionStorage.getItem('hotel_pms_user');
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // Ignore storage error
+  }
+  return DEFAULT_ADMIN_USER;
+}
+
+function getAllowedTabs(user, isAdmin) {
+  if (isAdmin) return VALID_TABS;
+  const role = (user?.role || '').toLowerCase();
+  if (role === 'driver') {
+    return ['drivers', 'staff', 'complaints'];
+  }
+  if (role === 'chef' || role === 'waiter') {
+    return ['dining', 'staff', 'complaints'];
+  }
+  if (
+    role === 'housekeeping' ||
+    role === 'maintenance' ||
+    role === 'security'
+  ) {
+    return ['rooms', 'complaints', 'staff'];
+  }
+  // Front Desk / Manager / general staff
+  return VALID_TABS.filter((t) => t !== 'settings');
+}
+
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(true);
-  const [currentUser, setCurrentUser] = useState({
-    name: 'John Carter',
-    role: 'Front Desk Manager',
-    shift: 'Morning A',
-    staffId: 'FD-MANAGER',
-    email: 'john.carter@deltadream.in',
-    phone: '+91 98450 00112',
-  });
+  const [currentUser, setCurrentUser] = useState(loadStoredUser);
+  const isAdmin =
+    currentUser?.accountType === 'admin' ||
+    /admin|owner/i.test(currentUser?.role || '');
+  const allowedTabs = useMemo(
+    () => getAllowedTabs(currentUser, isAdmin),
+    [currentUser, isAdmin]
+  );
   const [pmsSettings, setPmsSettings] = useState({
     autoOtaSync: true,
     defaultGst: true,
@@ -43,7 +132,85 @@ export default function App() {
   });
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState(getTabFromPath);
+  const [channels, setChannels] = useState(loadStoredChannels);
+
+  const navigateToTab = useCallback((tab) => {
+    const nextTab = VALID_TABS.includes(tab) ? tab : 'dashboard';
+    setActiveTab(nextTab);
+    try {
+      const targetPath = nextTab === 'dashboard' ? '/' : `/${nextTab}`;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    } catch {
+      // Ignore history restriction
+    }
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setActiveTab(getTabFromPath());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('hotel_pms_channels', JSON.stringify(channels));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [channels]);
+
+  const handleAddChannel = ({
+    name,
+    commissionRate,
+    color,
+    apiBaseUrl = '',
+    apiKey = '',
+    webhookUrl = '',
+    notes = '',
+  }) => {
+    const id = name
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_|_$/g, '');
+    setChannels((prev) => [
+      ...prev,
+      {
+        id: id || `CH_${Date.now()}`,
+        label: name,
+        commissionRate,
+        color,
+        apiBaseUrl,
+        apiKey,
+        webhookUrl,
+        notes,
+        active: true,
+        isCustom: true,
+      },
+    ]);
+  };
+
+  const handleUpdateChannel = (id, patch) => {
+    setChannels((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
+    );
+  };
+
+  const handleToggleChannel = (id) => {
+    setChannels((prev) =>
+      prev.map((c) =>
+        c.id === id ? { ...c, active: c.active === false } : c
+      )
+    );
+  };
+
+  const handleDeleteChannel = (id) => {
+    setChannels((prev) => prev.filter((c) => c.id !== id));
+  };
   const [dateFilter, setDateFilter] = useState('today');
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [apiError, setApiError] = useState('');
@@ -502,6 +669,11 @@ export default function App() {
 
   const handleLogout = () => {
     clearAuthToken();
+    try {
+      sessionStorage.removeItem('hotel_pms_user');
+    } catch {
+      // Ignore storage error
+    }
     setSelectedRoomNumber(null);
     setIsNewBookingOpen(false);
     setInvoiceBookingId(null);
@@ -511,14 +683,30 @@ export default function App() {
   };
 
   const handleLogin = async (user) => {
+    let finalUser = user;
     try {
       const res = await hotelApi.login(user);
-      setCurrentUser(res?.user || user);
+      if (res?.user) {
+        finalUser = { ...user, ...res.user };
+      }
     } catch {
-      setCurrentUser(user);
+      // Allow local session fallback when backend is unreachable
+    }
+    setCurrentUser(finalUser);
+    try {
+      sessionStorage.setItem('hotel_pms_user', JSON.stringify(finalUser));
+    } catch {
+      // Ignore storage error
+    }
+    const loggedInAsAdmin =
+      finalUser?.accountType === 'admin' ||
+      /admin|owner/i.test(finalUser?.role || '');
+    const nextAllowed = getAllowedTabs(finalUser, loggedInAsAdmin);
+    if (!nextAllowed.includes(activeTab)) {
+      navigateToTab(nextAllowed[0] || 'dashboard');
     }
     setIsAuthenticated(true);
-    toast.success(`Signed in as ${user.name}`);
+    toast.success(`Signed in as ${finalUser.name} (${finalUser.role})`);
   };
 
   const handleSaveProfile = (updatedUser) => {
@@ -817,14 +1005,16 @@ export default function App() {
   );
 
   if (!isAuthenticated) {
-    return <LoginScreen onLogin={handleLogin} />;
+    return <LoginScreen onLogin={handleLogin} staffList={staff} />;
   }
 
   return (
     <SidebarProvider defaultOpen={true}>
       <AppSidebar
+        isAdmin={isAdmin}
+        allowedTabs={allowedTabs}
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={navigateToTab}
         availableRoomsCount={availableRooms.length}
         activeBookingsCount={activeBookingsCount}
         activeTripsCount={activeTripsCount}
@@ -833,12 +1023,13 @@ export default function App() {
         openComplaintsCount={openComplaintsCount}
         currentUser={currentUser}
         onOpenProfile={() => setIsProfileOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenSettings={() => navigateToTab('settings')}
         onLogout={handleLogout}
       />
 
       <SidebarInset className="min-h-svh min-w-0">
         <Header
+          isAdmin={isAdmin}
           activeTab={activeTab}
           dateFilter={dateFilter}
           onChangeDateFilter={setDateFilter}
@@ -847,6 +1038,9 @@ export default function App() {
             setPreselectedRoomForBooking('');
             setIsNewBookingOpen(true);
           }}
+          currentUser={currentUser}
+          onOpenProfile={() => setIsProfileOpen(true)}
+          onOpenSettings={() => navigateToTab('settings')}
           onLogout={handleLogout}
         />
 
@@ -882,7 +1076,7 @@ export default function App() {
               isLoading={isInitialLoading}
               onCheckIn={handleCheckIn}
               onCheckOut={handleCheckOut}
-              onNavigateTab={setActiveTab}
+              onNavigateTab={navigateToTab}
               onSelectRoomByNumber={(roomNum) =>
                 setSelectedRoomNumber(roomNum)
               }
@@ -896,8 +1090,8 @@ export default function App() {
               customFloors={customFloors}
               onSelectRoom={(room) => setSelectedRoomNumber(room.number)}
               onOpenHallBooking={handleOpenHallBooking}
-              onAddRoom={handleCreateRoom}
-              onAddFloor={handleAddFloor}
+              onAddRoom={isAdmin ? handleCreateRoom : undefined}
+              onAddFloor={isAdmin ? handleAddFloor : undefined}
             />
           )}
 
@@ -933,6 +1127,7 @@ export default function App() {
 
           {activeTab === 'dining' && (
             <CafeteriaDiningView
+              isAdmin={isAdmin}
               menuItems={menuItems}
               orders={diningOrders}
               rooms={rooms}
@@ -946,6 +1141,7 @@ export default function App() {
 
           {activeTab === 'staff' && (
             <StaffAttendanceView
+              isAdmin={isAdmin}
               staff={staff}
               monthlyAttendance={monthlyAttendance}
               onAddStaff={handleAddStaff}
@@ -987,9 +1183,29 @@ export default function App() {
               feedbacks={feedbacks}
             />
           )}
+
+          {activeTab === 'settings' &&
+            (isAdmin ? (
+              <SettingsView
+                channels={channels}
+                onAddChannel={handleAddChannel}
+                onUpdateChannel={handleUpdateChannel}
+                onToggleChannel={handleToggleChannel}
+                onDeleteChannel={handleDeleteChannel}
+                pmsSettings={pmsSettings}
+                onSaveSettings={handleSaveSettings}
+              />
+            ) : (
+              <div className="rounded-xl border bg-card p-8 text-center shadow-xs">
+                <h2 className="text-lg font-semibold">Admin Access Required</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Channel Distributors, API settings, and PMS configuration are restricted to Admin login.
+                </p>
+              </div>
+            ))}
         </div>
 
-        <Footer onNavigateTab={setActiveTab} onLogout={handleLogout} />
+        <Footer onNavigateTab={navigateToTab} onLogout={handleLogout} />
       </SidebarInset>
 
       {/* Room Detail Slide-over Sheet */}
@@ -1029,6 +1245,7 @@ export default function App() {
         hallRooms={hallRooms}
         preselectedRoomNumber={preselectedRoomForBooking}
         initialMode={bookingModalMode}
+        channels={channels}
         onCreateBooking={handleCreateWalkInBooking}
         onCreateHallBooking={handleCreateHallBooking}
       />

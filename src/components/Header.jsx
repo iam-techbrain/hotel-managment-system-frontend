@@ -1,10 +1,34 @@
 import React from 'react';
-import { Calendar, LogOut, Plus } from 'lucide-react';
+import {
+  Calendar,
+  LogOut,
+  Plus,
+  User,
+  Settings,
+  Sun,
+  Moon,
+  Laptop,
+  ChevronsUpDown,
+  Check,
+} from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import ModeToggle from '@/components/ModeToggle';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { getUserInitials } from '@/components/UserAccountDialogs';
 import { HOTEL_INFO } from '@/data/mockHotelData';
 
 const DATE_FILTERS = [
@@ -14,12 +38,17 @@ const DATE_FILTERS = [
 ];
 
 export default function Header({
+  isAdmin = false,
   activeTab,
   dateFilter,
   onChangeDateFilter,
   onOpenNewBooking,
+  currentUser,
+  onOpenProfile,
+  onOpenSettings,
   onLogout,
 }) {
+  const { theme, setTheme } = useTheme();
   const sectionLabels = {
     dashboard: 'Dashboard',
     rooms: 'Rooms List',
@@ -31,6 +60,7 @@ export default function Header({
     complaints: 'Complaints & Issues',
     feedback: 'Guest Feedback',
     dataflow: 'Data Flow & Schema',
+    settings: 'Settings & Channels',
   };
 
   return (
@@ -109,18 +139,86 @@ export default function Header({
           <span className="sm:hidden">New</span>
         </Button>
 
-        <ModeToggle />
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onLogout}
-          className="h-9 gap-1.5 text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
-          title="Log Out"
-        >
-          <LogOut className="size-4" />
-          <span className="hidden md:inline">Log Out</span>
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 gap-2 px-2.5"
+              aria-label="Account menu"
+            >
+              <Avatar className="size-6 rounded-md">
+                <AvatarFallback className="rounded-md bg-primary/10 text-[11px] font-semibold text-primary">
+                  {getUserInitials(currentUser?.name)}
+                </AvatarFallback>
+              </Avatar>
+              <span className="hidden max-w-[110px] truncate text-xs font-medium md:inline">
+                {currentUser?.name || 'Staff Account'}
+              </span>
+              <ChevronsUpDown className="size-3.5 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-0.5">
+                <p className="text-sm font-medium leading-none">
+                  {currentUser?.name || 'John Carter'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {currentUser?.role || 'Front Desk Manager'}
+                </p>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onOpenProfile}>
+              <User className="size-4" />
+              <span>Profile</span>
+            </DropdownMenuItem>
+            {isAdmin && (
+              <DropdownMenuItem onClick={onOpenSettings}>
+                <Settings className="size-4" />
+                <span>Settings &amp; Channels</span>
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                {theme === 'dark' ? (
+                  <Moon className="size-4" />
+                ) : theme === 'light' ? (
+                  <Sun className="size-4" />
+                ) : (
+                  <Laptop className="size-4" />
+                )}
+                <span>Theme</span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem onClick={() => setTheme('light')}>
+                  <Sun className="size-4" />
+                  <span>Light</span>
+                  {theme === 'light' && <Check className="ml-auto size-4" />}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setTheme('dark')}>
+                  <Moon className="size-4" />
+                  <span>Dark</span>
+                  {theme === 'dark' && <Check className="ml-auto size-4" />}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setTheme('system')}>
+                  <Laptop className="size-4" />
+                  <span>System</span>
+                  {theme === 'system' && <Check className="ml-auto size-4" />}
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={onLogout}
+              className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+            >
+              <LogOut className="size-4" />
+              <span>Log Out</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

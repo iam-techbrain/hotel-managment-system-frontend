@@ -273,7 +273,7 @@ export default function RoomGrid({
       return;
     }
     if (!cleanNum) {
-      setAddRoomError('Please enter a room or hall number (e.g. 601).');
+      setAddRoomError('Please enter a room or hall number (601, 205).');
       return;
     }
     if (rooms.some((r) => r.number.toLowerCase() === cleanNum.toLowerCase())) {
@@ -856,7 +856,7 @@ export default function RoomGrid({
               Add New Floor
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Create a new floor tab (e.g. 6th Floor, Ground Floor, Rooftop) to add rooms or a Banquet Hall.
+              Create a new floor tab (6th Floor, Ground Floor, Rooftop) to add rooms or a Banquet Hall.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleAddFloorSubmit} className="space-y-4">
@@ -869,7 +869,7 @@ export default function RoomGrid({
                 required
                 value={newFloorInput}
                 onChange={(e) => setNewFloorInput(e.target.value)}
-                placeholder="e.g. 6th Floor or Ground Floor"
+                placeholder="Enter floor name (6th Floor, Ground Floor)"
               />
             </div>
             <DialogFooter>
@@ -940,7 +940,7 @@ export default function RoomGrid({
                   required
                   value={customFloorName}
                   onChange={(e) => setCustomFloorName(e.target.value)}
-                  placeholder="e.g. 6th Floor or Rooftop"
+                  placeholder="Enter floor name (6th Floor, Rooftop)"
                 />
               )}
             </div>
@@ -955,7 +955,7 @@ export default function RoomGrid({
                   required
                   value={roomNumberInput}
                   onChange={(e) => setRoomNumberInput(e.target.value)}
-                  placeholder={roomTypeInput === 'Hall' ? 'e.g. 601' : 'e.g. 205'}
+                  placeholder={roomTypeInput === 'Hall' ? 'Enter hall number (601)' : 'Enter room number (205)'}
                 />
               </div>
 
@@ -1040,8 +1040,8 @@ export default function RoomGrid({
                 onChange={(e) => setRoomNoteInput(e.target.value)}
                 placeholder={
                   roomTypeInput === 'Hall'
-                    ? 'e.g. Rooftop Celebration Hall'
-                    : 'e.g. Inspected & ready'
+                    ? 'Enter hall name or description'
+                    : 'Enter housekeeping note'
                 }
               />
             </div>

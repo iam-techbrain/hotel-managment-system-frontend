@@ -335,7 +335,7 @@ export default function GuestFeedbackView({
               <div className="space-y-1.5">
                 <Label>Room / Hall</Label>
                 <Select value={roomNumber} onValueChange={handleRoomChange}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -374,10 +374,10 @@ export default function GuestFeedbackView({
                 { label: 'Staff ★', val: staffRating, set: setStaffRating },
                 { label: 'Dining ★', val: diningRating, set: setDiningRating },
               ].map((field) => (
-                <div key={field.label} className="space-y-1.5">
-                  <Label>{field.label}</Label>
+                <div key={field.label} className="min-w-0 space-y-1.5">
+                  <Label className="truncate">{field.label}</Label>
                   <Select value={field.val} onValueChange={field.set}>
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -395,7 +395,7 @@ export default function GuestFeedbackView({
             <div className="space-y-1.5">
               <Label>Highlight Area</Label>
               <Select value={highlightTag} onValueChange={setHighlightTag}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

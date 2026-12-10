@@ -61,6 +61,7 @@ const ORDER_STATUS_BADGE = {
 };
 
 export default function CafeteriaDiningView({
+  isAdmin = false,
   menuItems,
   orders,
   rooms,
@@ -230,15 +231,17 @@ export default function CafeteriaDiningView({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setIsAddMenuOpen(true)}
-            className="gap-1.5"
-          >
-            <ChefHat className="size-4" />
-            Add Menu Item
-          </Button>
+          {isAdmin && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsAddMenuOpen(true)}
+              className="gap-1.5"
+            >
+              <ChefHat className="size-4" />
+              Add Menu Item
+            </Button>
+          )}
           <Button size="sm" onClick={handleOpenNewOrder} className="gap-1.5">
             <Plus className="size-4" />
             Take Food Order
@@ -533,15 +536,15 @@ export default function CafeteriaDiningView({
                 required
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
-                placeholder="e.g. Veg Hakka Noodles & Manchurian"
+                placeholder="Enter dish or item name"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1.5">
                 <Label>Category</Label>
                 <Select value={itemCategory} onValueChange={setItemCategory}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -554,10 +557,10 @@ export default function CafeteriaDiningView({
                 </Select>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label>Diet Type</Label>
                 <Select value={itemDietType} onValueChange={setItemDietType}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -617,13 +620,13 @@ export default function CafeteriaDiningView({
           </DialogHeader>
           <form onSubmit={handleCreateOrderSubmit} className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label>Order For</Label>
                 <Select
                   value={orderTargetType}
                   onValueChange={setOrderTargetType}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -639,10 +642,10 @@ export default function CafeteriaDiningView({
               </div>
 
               {orderTargetType === 'Room' ? (
-                <div className="space-y-1.5">
+                <div className="min-w-0 space-y-1.5">
                   <Label>Select Room</Label>
                   <Select value={selectedRoom} onValueChange={handleRoomSelect}>
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Room" />
                     </SelectTrigger>
                     <SelectContent>
@@ -682,10 +685,10 @@ export default function CafeteriaDiningView({
                   placeholder="Guest name"
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label>Payment Mode</Label>
                 <Select value={paymentStatus} onValueChange={setPaymentStatus}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -699,7 +702,7 @@ export default function CafeteriaDiningView({
 
             <div className="space-y-2">
               <Label>Select Menu Items</Label>
-              <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border p-2.5">
+              <div className="max-h-44 space-y-2 overflow-y-auto rounded-lg border p-2.5">
                 {availableMenu.map((m) => {
                   const qty = cartQty[m.id] || 0;
                   return (
@@ -748,7 +751,7 @@ export default function CafeteriaDiningView({
                 id="order-notes"
                 value={orderNotes}
                 onChange={(e) => setOrderNotes(e.target.value)}
-                placeholder="e.g. Less spicy, extra cutlery"
+                placeholder="Enter kitchen instructions (less spicy, extra cutlery)"
               />
             </div>
 

@@ -101,9 +101,16 @@ const OPERATIONS_ITEMS = [
     label: 'Data Flow & Schema',
     icon: GitBranch,
   },
+  {
+    id: 'settings',
+    label: 'Settings & Channels',
+    icon: Settings,
+  },
 ];
 
 export default function AppSidebar({
+  isAdmin = false,
+  allowedTabs = null,
   activeTab,
   onSelectTab,
   availableRoomsCount,
@@ -157,7 +164,9 @@ export default function AppSidebar({
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAV_ITEMS.map((item) => {
+              {NAV_ITEMS.filter(
+                (item) => !allowedTabs || allowedTabs.includes(item.id)
+              ).map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 const badgeCount =
@@ -202,7 +211,11 @@ export default function AppSidebar({
           <SidebarGroupLabel>Operations &amp; Services</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {OPERATIONS_ITEMS.map((item) => {
+              {OPERATIONS_ITEMS.filter(
+                (item) =>
+                  (isAdmin || item.id !== 'settings') &&
+                  (!allowedTabs || allowedTabs.includes(item.id))
+              ).map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 const badgeCount =

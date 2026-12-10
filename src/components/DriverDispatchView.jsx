@@ -458,10 +458,10 @@ export default function DriverDispatchView({
           </DialogHeader>
           <form onSubmit={handleSubmitTrip} className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label>Select Driver</Label>
                 <Select value={driverId} onValueChange={setDriverId}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Choose driver" />
                   </SelectTrigger>
                   <SelectContent>
@@ -474,10 +474,10 @@ export default function DriverDispatchView({
                 </Select>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label>Room Number</Label>
                 <Select value={roomNumber} onValueChange={handleRoomChange}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Choose room" />
                   </SelectTrigger>
                   <SelectContent>
@@ -520,7 +520,7 @@ export default function DriverDispatchView({
             <div className="space-y-1.5">
               <Label>Trip Type</Label>
               <Select value={tripType} onValueChange={handleTripTypeChange}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -562,7 +562,7 @@ export default function DriverDispatchView({
                 id="trip-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="e.g. Flight 6E-214, Terminal 2"
+                placeholder="Enter flight or train number (6E-214, Terminal 2)"
               />
             </div>
 

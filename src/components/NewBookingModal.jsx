@@ -117,9 +117,18 @@ export default function NewBookingModal({
   hallRooms = [],
   preselectedRoomNumber,
   initialMode = 'room',
+  channels = [],
   onCreateBooking,
   onCreateHallBooking,
 }) {
+  const bookingSources = useMemo(() => {
+    const base = ['Walk-in', 'Phone Call', 'Corporate'];
+    const dynamic = channels
+      .filter((c) => c.active !== false && c.id !== 'DIRECT')
+      .map((c) => c.label);
+    const merged = dynamic.length > 0 ? [...base, ...dynamic] : BOOKING_SOURCES;
+    return Array.from(new Set(merged));
+  }, [channels]);
   const [bookingMode, setBookingMode] = useState('room');
 
   // Room booking state
@@ -334,7 +343,7 @@ export default function NewBookingModal({
   const handleHallSubmit = (e) => {
     e.preventDefault();
     if (!eventName.trim()) {
-      setError('Please enter an event title (e.g. Rohan & Anjali Wedding Sangeet).');
+      setError('Please enter an event title (Wedding Sangeet, Birthday Party).');
       return;
     }
 
@@ -608,7 +617,7 @@ export default function NewBookingModal({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {BOOKING_SOURCES.map((src) => (
+                        {bookingSources.map((src) => (
                           <SelectItem key={src} value={src} className="text-xs">
                             {src}
                           </SelectItem>
@@ -991,7 +1000,7 @@ export default function NewBookingModal({
                   required
                   value={eventName}
                   onChange={(e) => setEventName(e.target.value)}
-                  placeholder="e.g. Rohan & Anjali Wedding Sangeet"
+                  placeholder="Enter event title"
                 />
               </div>
             </div>
@@ -1069,9 +1078,9 @@ export default function NewBookingModal({
                 )}
               </div>
 
-              <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <Label htmlFor="time-slot" className="text-xs">
+              <div className="min-w-0 space-y-2 rounded-lg border bg-muted/20 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="time-slot" className="truncate text-xs">
                     Hall Time Slot
                   </Label>
                   <button
@@ -1083,7 +1092,7 @@ export default function NewBookingModal({
                           : CUSTOM_SLOT_VALUE
                       )
                     }
-                    className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/20"
+                    className="shrink-0 whitespace-nowrap rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/20"
                   >
                     {timeSlot === CUSTOM_SLOT_VALUE
                       ? 'Use Preset ×'
