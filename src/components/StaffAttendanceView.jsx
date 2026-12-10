@@ -54,9 +54,11 @@ const STAFF_ROLES = [
 ];
 
 const SHIFTS = [
-  'Morning A (6AM–2PM)',
-  'Day B (2PM–10PM)',
-  'Night C (10PM–6AM)',
+  'Full Day',
+  'Morning',
+  'Afternoon',
+  'Evening',
+  'Night',
 ];
 
 const ATTENDANCE_OPTIONS = ['Present', 'Half-Day', 'Absent', 'On Leave'];

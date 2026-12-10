@@ -49,7 +49,7 @@ export default function LoginScreen({ onLogin, staffList = [] }) {
   const [staffId, setStaffId] = useState('FD-MANAGER');
   const [password, setPassword] = useState('••••••••');
   const [role, setRole] = useState('Front Desk');
-  const [shift, setShift] = useState('Morning A');
+  const [shift, setShift] = useState('Full Day');
 
   const handleAccountTypeChange = (type) => {
     setAccountType(type);
@@ -63,7 +63,7 @@ export default function LoginScreen({ onLogin, staffList = [] }) {
       setFullName('John Carter');
       setStaffId('FD-MANAGER');
       setRole('Front Desk');
-      setShift('Morning A');
+      setShift('Full Day');
     }
   };
 
@@ -206,17 +206,20 @@ export default function LoginScreen({ onLogin, staffList = [] }) {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Morning A" className="text-xs">
-                        Morning A
+                      <SelectItem value="Full Day" className="text-xs">
+                        Full Day
                       </SelectItem>
-                      <SelectItem value="Day B (2PM–10PM)" className="text-xs">
-                        Day B (2PM–10PM)
+                      <SelectItem value="Morning" className="text-xs">
+                        Morning
                       </SelectItem>
-                      <SelectItem value="Evening B" className="text-xs">
-                        Evening B
+                      <SelectItem value="Afternoon" className="text-xs">
+                        Afternoon
                       </SelectItem>
-                      <SelectItem value="Night C" className="text-xs">
-                        Night C
+                      <SelectItem value="Evening" className="text-xs">
+                        Evening
+                      </SelectItem>
+                      <SelectItem value="Night" className="text-xs">
+                        Night
                       </SelectItem>
                     </SelectContent>
                   </Select>
