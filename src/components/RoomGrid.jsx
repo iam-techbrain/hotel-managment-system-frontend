@@ -229,8 +229,8 @@ export default function RoomGrid({
       preferredFloor && preferredFloor !== 'All'
         ? preferredFloor
         : availableFloorNames.find((f) => f !== '1st Floor') ||
-          availableFloorNames[0] ||
-          '2nd Floor';
+        availableFloorNames[0] ||
+        '2nd Floor';
     setRoomFloorMode('existing');
     setRoomFloor(defaultFloor);
     setCustomFloorName('');
@@ -581,11 +581,10 @@ export default function RoomGrid({
                 displayedEvents.map((ev) => (
                   <div
                     key={ev.id}
-                    className={`flex flex-col justify-between rounded-xl border p-3.5 ${
-                      ev.eventDate === TODAY_ISO
-                        ? 'border-primary/30 bg-primary/5'
-                        : 'bg-muted/30'
-                    }`}
+                    className={`flex flex-col justify-between rounded-xl border p-3.5 ${ev.eventDate === TODAY_ISO
+                      ? 'border-primary/30 bg-primary/5'
+                      : 'bg-muted/30'
+                      }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
@@ -711,11 +710,10 @@ export default function RoomGrid({
                               ? 'outline'
                               : 'secondary'
                           }
-                          className={`rounded-md text-[11px] whitespace-nowrap ${
-                            room.type === 'Premium Deluxe'
-                              ? 'border-primary/30 bg-primary/10 text-primary'
-                              : ''
-                          }`}
+                          className={`rounded-md text-[11px] whitespace-nowrap ${room.type === 'Premium Deluxe'
+                            ? 'border-primary/30 bg-primary/10 text-primary'
+                            : ''
+                            }`}
                         >
                           {room.type}
                         </Badge>
