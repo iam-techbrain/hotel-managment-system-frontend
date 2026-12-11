@@ -42,7 +42,7 @@ const STAFF_ROLES = [
   'Security',
 ];
 
-export default function LoginScreen({ onLogin, staffList = [] }) {
+export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
   const [accountType, setAccountType] = useState('staff');
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [fullName, setFullName] = useState('John Carter');
@@ -110,7 +110,7 @@ export default function LoginScreen({ onLogin, staffList = [] }) {
             <Building2 className="size-6" />
           </div>
           <CardTitle className="text-xl font-bold tracking-tight">
-            {HOTEL_INFO.name}
+            {pmsSettings?.hotelName || HOTEL_INFO.name}
           </CardTitle>
           <CardDescription>
             Admin &amp; Staff Portal Sign In

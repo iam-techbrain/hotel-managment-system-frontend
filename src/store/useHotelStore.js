@@ -76,16 +76,37 @@ function loadStoredUser() {
   return DEFAULT_ADMIN_USER;
 }
 
+const DEFAULT_PMS_SETTINGS = {
+  autoOtaSync: true,
+  defaultGst: true,
+  notifications: true,
+  checkoutTime: '11:00 AM',
+  hotelName: 'Hotel Delta Dream',
+  hotelCode: 'BLR-DD-042',
+  hotelAddress: '120 Feet Road, Indiranagar, Bengaluru 560038',
+  copyrightYear: '2026',
+  copyrightText: 'All rights reserved.',
+  developedBy: 'Digi Ritual',
+  developedByUrl: '',
+};
+
+function loadStoredSettings() {
+  try {
+    const raw = localStorage.getItem('hotel_pms_settings');
+    if (raw) {
+      return { ...DEFAULT_PMS_SETTINGS, ...JSON.parse(raw) };
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return DEFAULT_PMS_SETTINGS;
+}
+
 export const useHotelStore = create((set, get) => ({
   // Auth & User
   isAuthenticated: true,
   currentUser: loadStoredUser(),
-  pmsSettings: {
-    autoOtaSync: true,
-    defaultGst: true,
-    notifications: true,
-    checkoutTime: '11:00 AM',
-  },
+  pmsSettings: loadStoredSettings(),
 
   // Navigation & UI
   activeTab: getTabFromPath(),
@@ -156,6 +177,7 @@ export const useHotelStore = create((set, get) => ({
         apiComplaints,
         apiFeedbacks,
         apiChannels,
+        apiSettings,
       ] = await Promise.all([
         hotelApi.getRooms(),
         hotelApi.getBookings(),
@@ -167,7 +189,22 @@ export const useHotelStore = create((set, get) => ({
         hotelApi.getComplaints(),
         hotelApi.getFeedbacks(),
         hotelApi.getChannels(),
+        hotelApi.getSettings().catch(() => null),
       ]);
+
+      const mergedSettings = apiSettings
+        ? { ...DEFAULT_PMS_SETTINGS, ...apiSettings }
+        : get().pmsSettings;
+      if (apiSettings) {
+        try {
+          localStorage.setItem(
+            'hotel_pms_settings',
+            JSON.stringify(mergedSettings)
+          );
+        } catch {
+          // Ignore storage error
+        }
+      }
 
       set({
         rooms: Array.isArray(apiRooms) ? apiRooms : [],
@@ -182,6 +219,7 @@ export const useHotelStore = create((set, get) => ({
         complaints: Array.isArray(apiComplaints) ? apiComplaints : [],
         feedbacks: Array.isArray(apiFeedbacks) ? apiFeedbacks : [],
         channels: Array.isArray(apiChannels) ? apiChannels : [],
+        pmsSettings: mergedSettings,
       });
     } catch (err) {
       const msg =
@@ -246,9 +284,20 @@ export const useHotelStore = create((set, get) => ({
     toast.success(`Profile updated for ${updatedUser.name}`);
   },
 
-  saveSettings: (updatedSettings) => {
-    set({ pmsSettings: updatedSettings });
-    toast.success('PMS settings saved');
+  saveSettings: async (updatedSettings) => {
+    const next = { ...DEFAULT_PMS_SETTINGS, ...updatedSettings };
+    set({ pmsSettings: next });
+    try {
+      localStorage.setItem('hotel_pms_settings', JSON.stringify(next));
+    } catch {
+      // Ignore storage error
+    }
+    try {
+      await hotelApi.saveSettings(next);
+    } catch {
+      // Keep local update if offline
+    }
+    toast.success('Settings saved');
   },
 
   // Channel Distributor Actions (persisted in SQLite via /api/channels)

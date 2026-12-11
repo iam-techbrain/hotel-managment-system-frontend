@@ -112,6 +112,7 @@ export default function AppSidebar({
   isAdmin = false,
   allowedTabs = null,
   activeTab,
+  pmsSettings,
   onSelectTab,
   availableRoomsCount,
   activeBookingsCount,
@@ -141,7 +142,7 @@ export default function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
-              tooltip={HOTEL_INFO.name}
+              tooltip={pmsSettings?.hotelName || HOTEL_INFO.name}
               onClick={() => handleSelectNav('dashboard')}
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
@@ -149,9 +150,11 @@ export default function AppSidebar({
                 <Building2 className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">{HOTEL_INFO.name}</span>
+                <span className="truncate font-semibold">
+                  {pmsSettings?.hotelName || HOTEL_INFO.name}
+                </span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {HOTEL_INFO.propertyCode}
+                  {pmsSettings?.hotelCode || HOTEL_INFO.propertyCode}
                 </span>
               </div>
             </SidebarMenuButton>

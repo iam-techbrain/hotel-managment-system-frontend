@@ -7,22 +7,44 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-export default function Footer({ onNavigateTab }) {
+export default function Footer({ onNavigateTab, pmsSettings }) {
   const [supportOpen, setSupportOpen] = useState(false);
+
+  const year = pmsSettings?.copyrightYear || String(new Date().getFullYear());
+  const rights = pmsSettings?.copyrightText || 'All rights reserved.';
+  const developedBy = pmsSettings?.developedBy || '';
+  const developedByUrl = pmsSettings?.developedByUrl || '';
 
   return (
     <>
       <footer className="mt-auto border-t bg-card">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-muted-foreground sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-2">
-            <span>© {new Date().getFullYear()} All rights reserved.</span>
-            <span>•</span>
             <span>
-              Developed by{' '}
-              <span className="font-semibold text-foreground">
-                Digi Ritual
-              </span>
+              © {year} {rights}
             </span>
+            {developedBy && (
+              <>
+                <span>•</span>
+                <span>
+                  Developed by{' '}
+                  {developedByUrl ? (
+                    <a
+                      href={developedByUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-foreground underline-offset-2 hover:text-primary hover:underline"
+                    >
+                      {developedBy}
+                    </a>
+                  ) : (
+                    <span className="font-semibold text-foreground">
+                      {developedBy}
+                    </span>
+                  )}
+                </span>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-4">

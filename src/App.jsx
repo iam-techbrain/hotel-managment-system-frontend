@@ -221,7 +221,13 @@ export default function App() {
   );
 
   if (!isAuthenticated) {
-    return <LoginScreen onLogin={login} staffList={staff} />;
+    return (
+      <LoginScreen
+        onLogin={login}
+        staffList={staff}
+        pmsSettings={pmsSettings}
+      />
+    );
   }
 
   return (
@@ -230,6 +236,7 @@ export default function App() {
         isAdmin={isAdmin}
         allowedTabs={allowedTabs}
         activeTab={activeTab}
+        pmsSettings={pmsSettings}
         onSelectTab={navigateToTab}
         availableRoomsCount={availableRooms.length}
         activeBookingsCount={activeBookingsCount}
@@ -247,6 +254,7 @@ export default function App() {
         <Header
           isAdmin={isAdmin}
           activeTab={activeTab}
+          pmsSettings={pmsSettings}
           dateFilter={dateFilter}
           onChangeDateFilter={setDateFilter}
           onOpenNewBooking={() => {
@@ -349,6 +357,7 @@ export default function App() {
               staff={staff}
               rooms={rooms}
               bookings={bookings}
+              pmsSettings={pmsSettings}
               onCreateTrip={createDriverTrip}
               onUpdateTripStatus={updateDriverTripStatus}
               onEditTrip={
@@ -465,6 +474,7 @@ export default function App() {
           {activeTab === 'privacy-policy' && (
             <LegalPageView
               type="privacy"
+              pmsSettings={pmsSettings}
               onBack={() => navigateToTab('dashboard')}
             />
           )}
@@ -472,12 +482,13 @@ export default function App() {
           {activeTab === 'terms-and-conditions' && (
             <LegalPageView
               type="terms"
+              pmsSettings={pmsSettings}
               onBack={() => navigateToTab('dashboard')}
             />
           )}
         </div>
 
-        <Footer onNavigateTab={navigateToTab} />
+        <Footer onNavigateTab={navigateToTab} pmsSettings={pmsSettings} />
       </SidebarInset>
 
       {/* Room Detail Slide-over Sheet */}

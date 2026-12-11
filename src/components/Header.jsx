@@ -40,6 +40,7 @@ const DATE_FILTERS = [
 export default function Header({
   isAdmin = false,
   activeTab,
+  pmsSettings,
   dateFilter,
   onChangeDateFilter,
   onOpenNewBooking,
@@ -77,7 +78,7 @@ export default function Header({
         <Separator orientation="vertical" className="mr-1 h-4" />
         <div className="flex items-center gap-2">
           <h1 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
-            {HOTEL_INFO.name}
+            {pmsSettings?.hotelName || HOTEL_INFO.name}
           </h1>
           <span className="hidden text-muted-foreground sm:inline">/</span>
           <span className="hidden text-sm text-muted-foreground sm:inline">

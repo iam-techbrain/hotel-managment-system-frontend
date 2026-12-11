@@ -52,9 +52,11 @@ const TERMS_SECTIONS = [
   },
 ];
 
-export default function LegalPageView({ type = 'privacy', onBack }) {
+export default function LegalPageView({ type = 'privacy', onBack, pmsSettings }) {
   const isPrivacy = type === 'privacy';
   const sections = isPrivacy ? PRIVACY_SECTIONS : TERMS_SECTIONS;
+  const hotelName = pmsSettings?.hotelName || HOTEL_INFO.name;
+  const hotelAddress = pmsSettings?.hotelAddress || '';
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -88,7 +90,8 @@ export default function LegalPageView({ type = 'privacy', onBack }) {
                 {isPrivacy ? 'Privacy Policy' : 'Terms & Conditions'}
               </CardTitle>
               <CardDescription>
-                {HOTEL_INFO.name} • Property Management &amp; Channel Manager
+                {hotelName}
+                {hotelAddress ? ` • ${hotelAddress}` : ' • Property Management & Channel Manager'}
               </CardDescription>
             </div>
           </div>

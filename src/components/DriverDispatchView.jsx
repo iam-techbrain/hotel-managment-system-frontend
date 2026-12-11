@@ -79,10 +79,14 @@ export default function DriverDispatchView({
   staff,
   rooms,
   bookings,
+  pmsSettings,
   onCreateTrip,
   onUpdateTripStatus,
   onEditTrip,
 }) {
+  const hotelLocation = pmsSettings?.hotelAddress
+    ? `${pmsSettings?.hotelName || 'Hotel'}, ${pmsSettings.hotelAddress}`
+    : pmsSettings?.hotelName || 'Hotel Delta Dream, Indiranagar';
   const [statusFilter, setStatusFilter] = useState('All');
   const [isDispatchOpen, setIsDispatchOpen] = useState(false);
 
@@ -111,9 +115,7 @@ export default function DriverDispatchView({
   const [pickupLocation, setPickupLocation] = useState(
     'Kempegowda International Airport (T1)'
   );
-  const [dropLocation, setDropLocation] = useState(
-    'Hotel Delta Dream, Indiranagar'
-  );
+  const [dropLocation, setDropLocation] = useState(hotelLocation);
   const [tripDate, setTripDate] = useState(TODAY_ISO);
   const [dispatchTime, setDispatchTime] = useState(() =>
     new Date().toLocaleTimeString('en-IN', {
@@ -139,7 +141,7 @@ export default function DriverDispatchView({
     setGuestPhone(booking?.phone || '');
     setTripType('Airport Pickup');
     setPickupLocation('Kempegowda International Airport (T1)');
-    setDropLocation('Hotel Delta Dream, Indiranagar');
+    setDropLocation(hotelLocation);
     setTripDate(TODAY_ISO);
     setDispatchTime(
       new Date().toLocaleTimeString('en-IN', {
@@ -163,14 +165,14 @@ export default function DriverDispatchView({
   const handleTripTypeChange = (val) => {
     setTripType(val);
     if (val === 'Drop-Off') {
-      setPickupLocation('Hotel Delta Dream, Indiranagar');
+      setPickupLocation(hotelLocation);
       setDropLocation('');
     } else if (val === 'Airport Pickup') {
       setPickupLocation('Kempegowda International Airport (T1)');
-      setDropLocation('Hotel Delta Dream, Indiranagar');
+      setDropLocation(hotelLocation);
     } else if (val === 'Railway Pickup') {
       setPickupLocation('KSR Bengaluru Railway Station');
-      setDropLocation('Hotel Delta Dream, Indiranagar');
+      setDropLocation(hotelLocation);
     }
   };
 

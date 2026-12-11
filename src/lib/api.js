@@ -224,6 +224,13 @@ export const hotelApi = {
       method: 'DELETE',
     }),
 
+  getSettings: () => request('/settings'),
+  saveSettings: (payload) =>
+    request('/settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
   login: async (credentials) => {
     const data = await request('/auth/login', {
       method: 'POST',

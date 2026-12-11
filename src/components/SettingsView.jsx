@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import {
   Globe,
@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
   KeyRound,
   Link2,
+  Building2,
 } from 'lucide-react';
 import {
   Card,
@@ -70,6 +71,42 @@ export default function SettingsView({
   const [webhookUrl, setWebhookUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
+
+  const [branding, setBranding] = useState({
+    hotelName: pmsSettings?.hotelName || 'Hotel Delta Dream',
+    hotelCode: pmsSettings?.hotelCode || 'BLR-DD-042',
+    hotelAddress: pmsSettings?.hotelAddress || '',
+    copyrightYear: pmsSettings?.copyrightYear || '2026',
+    copyrightText: pmsSettings?.copyrightText || 'All rights reserved.',
+    developedBy: pmsSettings?.developedBy || 'Digi Ritual',
+    developedByUrl: pmsSettings?.developedByUrl || '',
+  });
+
+  useEffect(() => {
+    setBranding({
+      hotelName: pmsSettings?.hotelName || 'Hotel Delta Dream',
+      hotelCode: pmsSettings?.hotelCode || 'BLR-DD-042',
+      hotelAddress: pmsSettings?.hotelAddress || '',
+      copyrightYear: pmsSettings?.copyrightYear || '2026',
+      copyrightText: pmsSettings?.copyrightText || 'All rights reserved.',
+      developedBy: pmsSettings?.developedBy || 'Digi Ritual',
+      developedByUrl: pmsSettings?.developedByUrl || '',
+    });
+  }, [pmsSettings]);
+
+  const handleSaveBranding = (e) => {
+    e.preventDefault();
+    onSaveSettings({
+      ...pmsSettings,
+      hotelName: branding.hotelName.trim() || 'Hotel Delta Dream',
+      hotelCode: branding.hotelCode.trim() || 'BLR-DD-042',
+      hotelAddress: branding.hotelAddress.trim(),
+      copyrightYear: branding.copyrightYear.trim() || String(new Date().getFullYear()),
+      copyrightText: branding.copyrightText.trim() || 'All rights reserved.',
+      developedBy: branding.developedBy.trim(),
+      developedByUrl: branding.developedByUrl.trim(),
+    });
+  };
 
   const resetForm = () => {
     setChannelName('');
@@ -311,6 +348,116 @@ export default function SettingsView({
               );
             })}
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Property & Footer Branding Card */}
+      <Card className="shadow-xs">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Building2 className="size-4 text-primary" />
+            Property &amp; Footer Branding
+          </CardTitle>
+          <CardDescription>
+            Customize hotel name, property code, address, copyright year, and developer credit link.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSaveBranding} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="brand-hotel-name">Hotel Name *</Label>
+                <Input
+                  id="brand-hotel-name"
+                  required
+                  value={branding.hotelName}
+                  onChange={(e) =>
+                    setBranding((b) => ({ ...b, hotelName: e.target.value }))
+                  }
+                  placeholder="Enter hotel name"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="brand-hotel-code">Property / Hotel Code</Label>
+                <Input
+                  id="brand-hotel-code"
+                  value={branding.hotelCode}
+                  onChange={(e) =>
+                    setBranding((b) => ({ ...b, hotelCode: e.target.value }))
+                  }
+                  placeholder="Enter hotel code"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="brand-hotel-address">Hotel Address</Label>
+              <Input
+                id="brand-hotel-address"
+                value={branding.hotelAddress}
+                onChange={(e) =>
+                  setBranding((b) => ({ ...b, hotelAddress: e.target.value }))
+                }
+                placeholder="Enter full hotel address"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="brand-year">Copyright Year</Label>
+                <Input
+                  id="brand-year"
+                  value={branding.copyrightYear}
+                  onChange={(e) =>
+                    setBranding((b) => ({ ...b, copyrightYear: e.target.value }))
+                  }
+                  placeholder="2026"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="brand-rights">Copyright Text</Label>
+                <Input
+                  id="brand-rights"
+                  value={branding.copyrightText}
+                  onChange={(e) =>
+                    setBranding((b) => ({ ...b, copyrightText: e.target.value }))
+                  }
+                  placeholder="All rights reserved."
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="brand-dev">Developed By</Label>
+                <Input
+                  id="brand-dev"
+                  value={branding.developedBy}
+                  onChange={(e) =>
+                    setBranding((b) => ({ ...b, developedBy: e.target.value }))
+                  }
+                  placeholder="Digi Ritual"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="brand-dev-url">Developer Link (URL)</Label>
+                <Input
+                  id="brand-dev-url"
+                  type="url"
+                  value={branding.developedByUrl}
+                  onChange={(e) =>
+                    setBranding((b) => ({ ...b, developedByUrl: e.target.value }))
+                  }
+                  placeholder="https://digiritual.com"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button type="submit">Save Branding Settings</Button>
+            </div>
+          </form>
         </CardContent>
       </Card>
 
