@@ -19,6 +19,7 @@ import StaffAttendanceView from '@/components/StaffAttendanceView';
 import ComplaintsView from '@/components/ComplaintsView';
 import GuestFeedbackView from '@/components/GuestFeedbackView';
 import DataFlowView from '@/components/DataFlowView';
+import UsersManagementView from '@/components/UsersManagementView';
 import SettingsView from '@/components/SettingsView';
 import LegalPageView from '@/components/LegalPageView';
 import NewBookingModal from '@/components/NewBookingModal';
@@ -508,6 +509,22 @@ export default function App() {
               feedbacks={feedbacks}
             />
           )}
+
+          {activeTab === 'users' &&
+            (isAdmin ? (
+              <UsersManagementView
+                users={staff}
+                onAddUser={addStaff}
+                onUpdateUser={updateStaff}
+              />
+            ) : (
+              <div className="rounded-xl border bg-card p-8 text-center shadow-xs">
+                <h2 className="text-lg font-semibold">Admin Access Required</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  User accounts, roles, and password management are restricted to Admin login.
+                </p>
+              </div>
+            ))}
 
           {activeTab === 'settings' &&
             (isAdmin ? (

@@ -61,6 +61,7 @@ export default function Header({
     complaints: 'Complaints & Issues',
     feedback: 'Guest Feedback',
     dataflow: 'Data Flow & Schema',
+    users: 'Users & Access',
     settings: 'Settings & Channels',
     'privacy-policy': 'Privacy Policy',
     'terms-and-conditions': 'Terms & Conditions',

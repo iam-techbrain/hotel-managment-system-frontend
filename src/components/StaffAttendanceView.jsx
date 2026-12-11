@@ -1,18 +1,24 @@
 import React, { useState, useMemo } from 'react';
+import { formatRoleLabel } from '@/store/useHotelStore';
 import {
   Users,
   UserCheck,
   UserX,
   Car,
-  Plus,
   Phone,
   Clock,
   CheckCircle2,
   Filter,
   CalendarDays,
-  Pencil,
+  Download,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -26,14 +32,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
   Table,
   TableBody,
   TableCell,
@@ -43,25 +41,40 @@ import {
 } from '@/components/ui/table';
 
 const STAFF_ROLES = [
-  'Driver',
-  'Front Desk',
-  'Housekeeping',
-  'Chef',
-  'Waiter',
-  'Maintenance',
-  'Security',
-  'Manager',
-];
-
-const SHIFTS = [
-  'Full Day',
-  'Morning',
-  'Afternoon',
-  'Evening',
-  'Night',
+  'admin',
+  'manager',
+  'front-desk',
+  'driver',
+  'chef',
+  'waiter',
+  'housekeeping',
+  'maintenance',
+  'security',
 ];
 
 const ATTENDANCE_OPTIONS = ['Present', 'Half-Day', 'Absent', 'On Leave'];
+
+const ATTENDANCE_BADGE_CLASS = {
+  Present:
+    'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300',
+  'Half-Day':
+    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300',
+  Absent:
+    'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/60 dark:text-rose-300',
+  'On Leave':
+    'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+};
+
+const CELL_STYLE = {
+  Present:
+    'bg-emerald-500/15 text-emerald-700 border-emerald-300 hover:bg-emerald-500/25 dark:text-emerald-300 dark:border-emerald-700',
+  'Half-Day':
+    'bg-amber-500/15 text-amber-800 border-amber-300 hover:bg-amber-500/25 dark:text-amber-300 dark:border-amber-700',
+  Absent:
+    'bg-rose-500/15 text-rose-700 border-rose-300 hover:bg-rose-500/25 dark:text-rose-300 dark:border-rose-700',
+  'On Leave':
+    'bg-slate-500/15 text-slate-700 border-slate-300 hover:bg-slate-500/25 dark:text-slate-300 dark:border-slate-600',
+};
 
 const SHORT_CODE = {
   Present: 'P',
@@ -70,68 +83,67 @@ const SHORT_CODE = {
   'On Leave': 'L',
 };
 
-const ATTENDANCE_BADGE_CLASS = {
-  Present:
-    'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300',
-  'Half-Day':
-    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-300',
-  Absent:
-    'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-300',
-  'On Leave':
-    'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
-};
+function getDaysInMonth(monthStr) {
+  const [y, m] = (monthStr || '2026-12').split('-').map(Number);
+  if (!y || !m) return 31;
+  return new Date(y, m, 0).getDate();
+}
+
+function formatMonthLabel(monthStr) {
+  const [y, m] = (monthStr || '2026-12').split('-').map(Number);
+  if (!y || !m) return monthStr;
+  return new Date(y, m - 1, 1).toLocaleDateString('en-IN', {
+    month: 'long',
+    year: 'numeric',
+  });
+}
 
 export default function StaffAttendanceView({
-  isAdmin = false,
-  staff,
+  staff = [],
   monthlyAttendance = [],
-  onAddStaff,
   onUpdateAttendance,
-  onEditStaff,
 }) {
-  const [subTab, setSubTab] = useState('daily');
-  const [selectedDate, setSelectedDate] = useState('2026-12-04');
-  const [selectedMonth, setSelectedMonth] = useState('2026-12');
+  const todayIso = new Date().toISOString().split('T')[0];
+  const [subTab, setSubTab] = useState('monthly');
+  const [selectedDate, setSelectedDate] = useState(todayIso);
+  const [selectedMonth, setSelectedMonth] = useState(todayIso.slice(0, 7));
   const [roleFilter, setRoleFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [isAddOpen, setIsAddOpen] = useState(false);
 
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [role, setRole] = useState('Driver');
-  const [shift, setShift] = useState(SHIFTS[0]);
-  const [attendanceStatus, setAttendanceStatus] = useState('Present');
-  const [vehicleAssigned, setVehicleAssigned] = useState('');
-  const [notes, setNotes] = useState('');
-
-  const activeDailyMonth = selectedDate.slice(0, 7);
-  const activeDailyDay = selectedDate.slice(8, 10);
+  const activeMonth = subTab === 'monthly' ? selectedMonth : selectedDate.slice(0, 7);
+  const activeDay = selectedDate.slice(8, 10);
+  const daysCount = getDaysInMonth(selectedMonth);
+  const dayNumbers = useMemo(
+    () =>
+      Array.from({ length: daysCount }, (_, idx) =>
+        String(idx + 1).padStart(2, '0')
+      ),
+    [daysCount]
+  );
 
   const monthlyMapByStaff = useMemo(() => {
     const map = {};
     monthlyAttendance.forEach((row) => {
-      const targetMonth = subTab === 'monthly' ? selectedMonth : activeDailyMonth;
-      if (row.month === targetMonth) {
+      if (row.month === activeMonth) {
         map[row.staffId] = row;
       }
     });
     return map;
-  }, [monthlyAttendance, subTab, selectedMonth, activeDailyMonth]);
+  }, [monthlyAttendance, activeMonth]);
 
   const enrichedStaff = useMemo(() => {
     return staff.map((member) => {
       const monthRow = monthlyMapByStaff[member.id];
-      const dayEntry = monthRow?.records?.[activeDailyDay];
+      const dayEntry = monthRow?.records?.[activeDay];
       const dayStatus =
         dayEntry?.status ||
-        (selectedDate === member.attendanceDate
+        (member.attendanceDate === selectedDate
           ? member.attendanceStatus
           : 'Unmarked');
       const dayCheckIn =
         dayEntry?.checkInTime ??
-        (selectedDate === member.attendanceDate ? member.checkInTime : '');
-
+        (member.attendanceDate === selectedDate ? member.checkInTime : '');
       return {
         ...member,
         dayStatus,
@@ -145,21 +157,21 @@ export default function StaffAttendanceView({
         },
       };
     });
-  }, [staff, monthlyMapByStaff, activeDailyDay, selectedDate]);
+  }, [staff, monthlyMapByStaff, activeDay, selectedDate]);
 
   const summary = useMemo(() => {
-    const present = enrichedStaff.filter(
-      (s) => s.dayStatus === 'Present'
-    ).length;
-    const halfDay = enrichedStaff.filter(
-      (s) => s.dayStatus === 'Half-Day'
-    ).length;
+    const present = enrichedStaff.filter((s) => s.dayStatus === 'Present').length;
+    const halfDay = enrichedStaff.filter((s) => s.dayStatus === 'Half-Day').length;
     const absent = enrichedStaff.filter(
       (s) => s.dayStatus === 'Absent' || s.dayStatus === 'On Leave'
     ).length;
-    const driversTotal = enrichedStaff.filter((s) => s.role === 'Driver').length;
+    const driversTotal = enrichedStaff.filter(
+      (s) => String(s.role || '').toLowerCase() === 'driver'
+    ).length;
     const driversPresent = enrichedStaff.filter(
-      (s) => s.role === 'Driver' && s.dayStatus === 'Present'
+      (s) =>
+        String(s.role || '').toLowerCase() === 'driver' &&
+        s.dayStatus === 'Present'
     ).length;
     return {
       total: enrichedStaff.length,
@@ -174,47 +186,73 @@ export default function StaffAttendanceView({
   const filteredStaff = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return enrichedStaff.filter((member) => {
-      const matchRole = roleFilter === 'All' || member.role === roleFilter;
+      const matchRole =
+        roleFilter === 'All' ||
+        String(member.role || '').toLowerCase() === roleFilter.toLowerCase();
       const matchStatus =
         statusFilter === 'All' || member.dayStatus === statusFilter;
       const matchSearch =
         !q ||
         member.name.toLowerCase().includes(q) ||
         member.role.toLowerCase().includes(q) ||
-        member.phone.toLowerCase().includes(q) ||
+        (member.phone || '').toLowerCase().includes(q) ||
         (member.vehicleAssigned || '').toLowerCase().includes(q);
       return matchRole && matchStatus && matchSearch;
     });
   }, [enrichedStaff, roleFilter, statusFilter, searchQuery]);
 
-  const handleCreate = (e) => {
-    e.preventDefault();
-    if (!name.trim() || !phone.trim()) return;
-    onAddStaff({
-      name: name.trim(),
-      phone: phone.trim(),
-      role,
-      shift,
-      attendanceStatus,
-      attendanceDate: selectedDate,
-      checkInTime:
-        attendanceStatus === 'Present' || attendanceStatus === 'Half-Day'
-          ? new Date().toLocaleTimeString('en-IN', {
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-          : '',
-      vehicleAssigned: role === 'Driver' ? vehicleAssigned.trim() : '',
-      notes: notes.trim(),
+  const handleCycleDayAttendance = (member, dayStr) => {
+    const currentStatus = member.monthRow?.records?.[dayStr]?.status || '';
+    const idx = ATTENDANCE_OPTIONS.indexOf(currentStatus);
+    const nextStatus =
+      ATTENDANCE_OPTIONS[(idx + 1) % ATTENDANCE_OPTIONS.length];
+    onUpdateAttendance(member.id, nextStatus, `${selectedMonth}-${dayStr}`);
+  };
+
+  const handleExportReport = () => {
+    const headers = [
+      'Staff ID',
+      'Name',
+      'Role',
+      'Shift',
+      'Month',
+      'Present',
+      'Half-Day',
+      'Absent',
+      'On Leave',
+      'Payable Days',
+      ...dayNumbers.map((d) => `${activeMonth}-${d}`),
+    ];
+    const rows = filteredStaff.map((member) => {
+      const m = member.monthRow;
+      const payable = m.presentCount + m.halfDayCount * 0.5;
+      const dayCells = dayNumbers.map(
+        (d) => SHORT_CODE[m.records?.[d]?.status] || '-'
+      );
+      return [
+        member.id,
+        member.name,
+        member.role,
+        member.shift || 'Full Day',
+        activeMonth,
+        m.presentCount,
+        m.halfDayCount,
+        m.absentCount,
+        m.onLeaveCount,
+        payable,
+        ...dayCells,
+      ]
+        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+        .join(',');
     });
-    setName('');
-    setPhone('');
-    setRole('Driver');
-    setShift(SHIFTS[0]);
-    setAttendanceStatus('Present');
-    setVehicleAssigned('');
-    setNotes('');
-    setIsAddOpen(false);
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `attendance-report-${activeMonth}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -222,18 +260,21 @@ export default function StaffAttendanceView({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold tracking-tight">
-            Staff &amp; Monthly Attendance Register
+            Month-wise Staff Attendance Register
           </h2>
           <p className="text-xs text-muted-foreground">
-            Daily attendance updates monthly Present, Half-Day, Absent &amp; On Leave counts with day-wise JSON
+            Click any date cell (01–{daysCount}) to mark or update attendance, or export the monthly CSV report.
           </p>
         </div>
-        {isAdmin && (
-          <Button size="sm" onClick={() => setIsAddOpen(true)} className="gap-1.5">
-            <Plus className="size-4" />
-            Add Staff / Driver
-          </Button>
-        )}
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={handleExportReport}
+          className="gap-1.5"
+        >
+          <Download className="size-4" />
+          Export Monthly Report (CSV)
+        </Button>
       </div>
 
       {/* KPI Summary */}
@@ -248,7 +289,7 @@ export default function StaffAttendanceView({
             </div>
             <p className="mt-2 text-2xl font-bold">{summary.total}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              All departments including Drivers
+              {formatMonthLabel(activeMonth)}
             </p>
           </CardContent>
         </Card>
@@ -261,7 +302,7 @@ export default function StaffAttendanceView({
               </span>
               <UserCheck className="size-4 text-emerald-600" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+            <p className="mt-2 text-2xl font-bold text-emerald-600">
               {summary.present}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -278,7 +319,7 @@ export default function StaffAttendanceView({
               </span>
               <UserX className="size-4 text-rose-600" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-rose-600 dark:text-rose-400">
+            <p className="mt-2 text-2xl font-bold text-rose-600">
               {summary.absent}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -293,13 +334,13 @@ export default function StaffAttendanceView({
               <span className="text-xs font-medium text-muted-foreground">
                 Drivers On Duty
               </span>
-              <Car className="size-4 text-amber-600" />
+              <Car className="size-4 text-indigo-600" />
             </div>
             <p className="mt-2 text-2xl font-bold">
               {summary.driversPresent} / {summary.driversTotal}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Synced with Driver Dispatch module
+              Synced with Driver Dispatch
             </p>
           </CardContent>
         </Card>
@@ -307,88 +348,127 @@ export default function StaffAttendanceView({
 
       <Tabs value={subTab} onValueChange={setSubTab} className="space-y-4">
         <TabsList>
-          <TabsTrigger value="daily">Daily Attendance Sheet</TabsTrigger>
           <TabsTrigger value="monthly">
-            Monthly Register (4 Counts + JSON)
+            Month-wise Muster Roll ({formatMonthLabel(selectedMonth)})
           </TabsTrigger>
+          <TabsTrigger value="report">Attendance Report</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="daily">
+        {/* TAB 1: Month-wise Clickable Attendance Grid */}
+        <TabsContent value="monthly">
           <Card>
             <CardHeader className="pb-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <CardTitle className="text-base">
-                    Daily Attendance Sheet
+                    {formatMonthLabel(selectedMonth)} — Attendance Sheet
                   </CardTitle>
                   <CardDescription>
-                    Pick a date to mark Present, Half-Day, Absent, or On Leave — monthly counts update automatically
+                    Click any day box to cycle: P (Present) → HD (Half-Day) → A (Absent) → L (On Leave)
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <CalendarDays className="size-4 text-muted-foreground" />
-                    <Input
-                      type="date"
-                      value={selectedDate}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (val) {
-                          setSelectedDate(val);
-                          setSelectedMonth(val.slice(0, 7));
-                        }
-                      }}
-                      className="h-9 w-38 text-xs"
-                    />
-                  </div>
                   <Input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search name, vehicle..."
-                    className="h-9 w-44 text-xs"
+                    placeholder="Search staff..."
+                    className="h-9 w-40 text-xs"
                   />
                   <Select value={roleFilter} onValueChange={setRoleFilter}>
                     <SelectTrigger className="h-9 w-36 text-xs">
-                      <Filter className="mr-1.5 size-3.5 text-muted-foreground" />
-                      <SelectValue placeholder="Role" />
+                      <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="All">All Roles</SelectItem>
                       {STAFF_ROLES.map((r) => (
                         <SelectItem key={r} value={r}>
-                          {r}
+                          {formatRoleLabel(r)}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="h-9 w-34 text-xs">
-                      <SelectValue placeholder="Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="All">All Status</SelectItem>
-                      {ATTENDANCE_OPTIONS.map((st) => (
-                        <SelectItem key={st} value={st}>
-                          {st}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex items-center gap-1.5">
+                    <Label htmlFor="month-picker" className="text-xs">
+                      Month:
+                    </Label>
+                    <Input
+                      id="month-picker"
+                      type="month"
+                      value={selectedMonth}
+                      onChange={(e) => {
+                        if (e.target.value) setSelectedMonth(e.target.value);
+                      }}
+                      className="h-9 w-40 text-xs"
+                    />
+                  </div>
                 </div>
               </div>
+
+              {/* Legend */}
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <span className="inline-block rounded border border-emerald-300 bg-emerald-500/15 px-1.5 py-0.5 font-semibold text-emerald-700">
+                    P
+                  </span>
+                  Present
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="inline-block rounded border border-amber-300 bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-800">
+                    HD
+                  </span>
+                  Half-Day
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="inline-block rounded border border-rose-300 bg-rose-500/15 px-1.5 py-0.5 font-semibold text-rose-700">
+                    A
+                  </span>
+                  Absent
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="inline-block rounded border border-slate-300 bg-slate-500/15 px-1.5 py-0.5 font-semibold text-slate-700">
+                    L
+                  </span>
+                  On Leave
+                </span>
+              </div>
             </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto rounded-md border">
-                <Table>
+            <CardContent className="p-0">
+              <div className="border-t">
+                <Table className="w-full">
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Staff Member</TableHead>
-                      <TableHead>Role &amp; Vehicle</TableHead>
-                      <TableHead>Month Tally ({activeDailyMonth})</TableHead>
-                      <TableHead>Check-In</TableHead>
-                      <TableHead>Status ({selectedDate})</TableHead>
-                      <TableHead className="text-right">
-                        Mark Attendance
+                      <TableHead className="w-[140px] px-3 text-xs">
+                        Staff Member
+                      </TableHead>
+                      {dayNumbers.map((d) => {
+                        const isToday = `${selectedMonth}-${d}` === todayIso;
+                        return (
+                          <TableHead
+                            key={d}
+                            className={`px-[1px] text-center text-[10px] ${
+                              isToday
+                                ? 'bg-primary/10 font-bold text-primary'
+                                : ''
+                            }`}
+                          >
+                            {Number(d)}
+                          </TableHead>
+                        );
+                      })}
+                      <TableHead className="px-1.5 text-center text-[11px] text-emerald-700">
+                        P
+                      </TableHead>
+                      <TableHead className="px-1.5 text-center text-[11px] text-amber-700">
+                        HD
+                      </TableHead>
+                      <TableHead className="px-1.5 text-center text-[11px] text-rose-700">
+                        A
+                      </TableHead>
+                      <TableHead className="px-1.5 text-center text-[11px]">
+                        L
+                      </TableHead>
+                      <TableHead className="px-2 text-center text-[11px] font-bold">
+                        Pay
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -396,130 +476,65 @@ export default function StaffAttendanceView({
                     {filteredStaff.length === 0 ? (
                       <TableRow>
                         <TableCell
-                          colSpan={6}
+                          colSpan={dayNumbers.length + 6}
                           className="py-8 text-center text-sm text-muted-foreground"
                         >
-                          No staff members match the selected filter.
+                          No staff members match the current filter.
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredStaff.map((member) => (
-                        <TableRow key={member.id}>
-                          <TableCell>
-                            <div className="font-semibold">{member.name}</div>
-                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                              <Phone className="size-3" />
-                              {member.phone} • {member.shift}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={
-                                member.role === 'Driver' ? 'default' : 'secondary'
-                              }
-                              className="text-[11px]"
-                            >
-                              {member.role === 'Driver' && (
-                                <Car className="mr-1 size-3" />
-                              )}
-                              {member.role}
-                            </Badge>
-                            {member.vehicleAssigned && (
-                              <p className="mt-1 text-[11px] text-muted-foreground">
-                                {member.vehicleAssigned}
-                              </p>
-                            )}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            <div className="flex flex-nowrap items-center gap-1 text-[11px] font-medium">
-                              <Badge
-                                variant="outline"
-                                className="border-emerald-200 bg-emerald-50 text-emerald-700"
-                              >
-                                P: {member.monthRow.presentCount}
-                              </Badge>
-                              <Badge
-                                variant="outline"
-                                className="border-amber-200 bg-amber-50 text-amber-800"
-                              >
-                                HD: {member.monthRow.halfDayCount}
-                              </Badge>
-                              <Badge
-                                variant="outline"
-                                className="border-rose-200 bg-rose-50 text-rose-700"
-                              >
-                                A: {member.monthRow.absentCount}
-                              </Badge>
-                              <Badge
-                                variant="outline"
-                                className="border-slate-200 bg-slate-100 text-slate-700"
-                              >
-                                L: {member.monthRow.onLeaveCount}
-                              </Badge>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-xs">
-                            {member.dayCheckIn ? (
-                              <span className="inline-flex items-center gap-1 font-medium">
-                                <Clock className="size-3 text-emerald-600" />
-                                {member.dayCheckIn}
-                              </span>
-                            ) : (
-                              <span className="text-muted-foreground">—</span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              variant="outline"
-                              className={
-                                ATTENDANCE_BADGE_CLASS[member.dayStatus] || ''
-                              }
-                            >
-                              {member.dayStatus}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap text-right">
-                            <div className="flex flex-nowrap justify-end gap-1">
-                              {onEditStaff && (
-                                <Button
-                                  size="xs"
-                                  variant="outline"
-                                  className="h-7 gap-1 px-2 text-[11px]"
-                                  onClick={() => onEditStaff(member)}
-                                >
-                                  <Pencil className="size-3" />
-                                  Edit
-                                </Button>
-                              )}
-                              {ATTENDANCE_OPTIONS.map((st) => (
-                                <Button
-                                  key={st}
-                                  size="xs"
-                                  variant={
-                                    member.dayStatus === st
-                                      ? 'default'
-                                      : 'outline'
-                                  }
-                                  className="h-7 px-2 text-[11px]"
-                                  onClick={() =>
-                                    onUpdateAttendance(
-                                      member.id,
-                                      st,
-                                      selectedDate
-                                    )
-                                  }
-                                >
-                                  {st === 'Present' &&
-                                    member.dayStatus === st && (
-                                      <CheckCircle2 className="mr-1 size-3" />
-                                    )}
-                                  {st}
-                                </Button>
-                              ))}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
+                      filteredStaff.map((member) => {
+                        const m = member.monthRow;
+                        const payable = m.presentCount + m.halfDayCount * 0.5;
+                        return (
+                          <TableRow key={member.id}>
+                            <TableCell className="px-3 py-2">
+                              <div className="truncate max-w-[130px] font-semibold text-xs">
+                                {member.name}
+                              </div>
+                              <div className="truncate max-w-[130px] text-[10px] text-muted-foreground">
+                                {formatRoleLabel(member.role)}
+                              </div>
+                            </TableCell>
+                            {dayNumbers.map((d) => {
+                              const status = m.records?.[d]?.status || '';
+                              const code = SHORT_CODE[status] || '·';
+                              const cellCls =
+                                CELL_STYLE[status] ||
+                                'border-dashed border-border/70 text-muted-foreground hover:bg-muted';
+                              return (
+                                <TableCell key={d} className="px-[1px] py-1.5 text-center">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleCycleDayAttendance(member, d)
+                                    }
+                                    title={`${member.name} (${selectedMonth}-${d}): ${status || 'Unmarked'} — Click to mark`}
+                                    className={`h-6 w-[21px] rounded border text-[9px] font-semibold leading-none transition-colors ${cellCls}`}
+                                  >
+                                    {code}
+                                  </button>
+                                </TableCell>
+                              );
+                            })}
+                            <TableCell className="px-1.5 text-center font-bold text-xs text-emerald-600">
+                              {m.presentCount}
+                            </TableCell>
+                            <TableCell className="px-1.5 text-center font-bold text-xs text-amber-600">
+                              {m.halfDayCount}
+                            </TableCell>
+                            <TableCell className="px-1.5 text-center font-bold text-xs text-rose-600">
+                              {m.absentCount}
+                            </TableCell>
+                            <TableCell className="px-1.5 text-center font-bold text-xs text-slate-600 dark:text-slate-300">
+                              {m.onLeaveCount}
+                            </TableCell>
+                            <TableCell className="px-2 text-center font-bold text-xs">
+                              {payable}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
                     )}
                   </TableBody>
                 </Table>
@@ -528,24 +543,41 @@ export default function StaffAttendanceView({
           </Card>
         </TabsContent>
 
-        <TabsContent value="monthly">
+        {/* TAB 2: Monthly & Date-wise Attendance Report */}
+        <TabsContent value="report">
           <Card>
             <CardHeader className="pb-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <CardTitle className="text-base">
-                    Monthly Attendance Register (`staff_attendance`)
+                    Attendance Report — {formatMonthLabel(selectedMonth)}
                   </CardTitle>
                   <CardDescription>
-                    1 row per staff per month — stores Present, Half-Day, Absent &amp; On Leave counts + daily JSON log
+                    Month-wise &amp; date-wise summary of Present, Half-Day, Absent, On Leave, and Payable Days
                   </CardDescription>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Label htmlFor="month-picker" className="text-xs">
-                    Month:
-                  </Label>
+                <div className="flex flex-wrap items-center gap-2">
                   <Input
-                    id="month-picker"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search staff..."
+                    className="h-9 w-40 text-xs"
+                  />
+                  <Select value={roleFilter} onValueChange={setRoleFilter}>
+                    <SelectTrigger className="h-9 w-36 text-xs">
+                      <Filter className="mr-1.5 size-3.5 text-muted-foreground" />
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="All">All Roles</SelectItem>
+                      {STAFF_ROLES.map((r) => (
+                        <SelectItem key={r} value={r}>
+                          {formatRoleLabel(r)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input
                     type="month"
                     value={selectedMonth}
                     onChange={(e) => {
@@ -553,6 +585,15 @@ export default function StaffAttendanceView({
                     }}
                     className="h-9 w-40 text-xs"
                   />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleExportReport}
+                    className="h-9 gap-1.5 text-xs"
+                  >
+                    <Download className="size-3.5" />
+                    Export CSV
+                  </Button>
                 </div>
               </div>
             </CardHeader>
@@ -568,70 +609,101 @@ export default function StaffAttendanceView({
                       <TableHead className="text-center">Absent</TableHead>
                       <TableHead className="text-center">On Leave</TableHead>
                       <TableHead className="text-center">Payable Days</TableHead>
-                      <TableHead>Day-wise Log (`attendance_json`)</TableHead>
+                      <TableHead className="text-center">Attendance %</TableHead>
+                      <TableHead>Date-wise Log</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {enrichedStaff.map((member) => {
-                      const m = member.monthRow;
-                      const payable = m.presentCount + m.halfDayCount * 0.5;
-                      const sortedDays = Object.entries(m.records || {}).sort(
-                        ([a], [b]) => a.localeCompare(b)
-                      );
-                      return (
-                        <TableRow key={member.id}>
-                          <TableCell>
-                            <div className="font-semibold">{member.name}</div>
-                            <div className="text-xs text-muted-foreground">
-                              {member.id} • {selectedMonth}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="secondary" className="text-[11px]">
-                              {member.role}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-center font-bold text-emerald-600">
-                            {m.presentCount}
-                          </TableCell>
-                          <TableCell className="text-center font-bold text-amber-600">
-                            {m.halfDayCount}
-                          </TableCell>
-                          <TableCell className="text-center font-bold text-rose-600">
-                            {m.absentCount}
-                          </TableCell>
-                          <TableCell className="text-center font-bold text-slate-600 dark:text-slate-300">
-                            {m.onLeaveCount}
-                          </TableCell>
-                          <TableCell className="text-center font-bold">
-                            {payable}
-                          </TableCell>
-                          <TableCell className="min-w-[220px] max-w-sm whitespace-normal">
-                            {sortedDays.length === 0 ? (
-                              <span className="text-xs text-muted-foreground">
-                                No days marked for {selectedMonth}
-                              </span>
-                            ) : (
-                              <div className="flex flex-wrap gap-1">
-                                {sortedDays.map(([dayNum, info]) => (
-                                  <Badge
-                                    key={dayNum}
-                                    variant="outline"
-                                    title={`${selectedMonth}-${dayNum}: ${info.status}${info.checkInTime ? ` (${info.checkInTime})` : ''}`}
-                                    className={`px-1.5 py-0.5 text-[10px] ${
-                                      ATTENDANCE_BADGE_CLASS[info.status] || ''
-                                    }`}
-                                  >
-                                    {dayNum}:{' '}
-                                    {SHORT_CODE[info.status] || info.status}
-                                  </Badge>
-                                ))}
+                    {filteredStaff.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={9}
+                          className="py-8 text-center text-sm text-muted-foreground"
+                        >
+                          No staff members match the current filter.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      filteredStaff.map((member) => {
+                        const m = member.monthRow;
+                        const payable = m.presentCount + m.halfDayCount * 0.5;
+                        const totalMarked =
+                          m.presentCount +
+                          m.halfDayCount +
+                          m.absentCount +
+                          m.onLeaveCount;
+                        const pct =
+                          totalMarked > 0
+                            ? Math.round((payable / totalMarked) * 100)
+                            : 0;
+                        const sortedDays = Object.entries(m.records || {}).sort(
+                          ([a], [b]) => a.localeCompare(b)
+                        );
+                        return (
+                          <TableRow key={member.id}>
+                            <TableCell>
+                              <div className="font-semibold">{member.name}</div>
+                              <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                                <Phone className="size-3" />
+                                <span>{member.phone}</span>
+                                <span>• {member.shift || 'Full Day'}</span>
                               </div>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="secondary" className="gap-1 text-xs">
+                                {String(member.role || '').toLowerCase() === 'driver' && (
+                                  <Car className="size-3" />
+                                )}
+                                {formatRoleLabel(member.role)}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-center font-bold text-emerald-600">
+                              {m.presentCount}
+                            </TableCell>
+                            <TableCell className="text-center font-bold text-amber-600">
+                              {m.halfDayCount}
+                            </TableCell>
+                            <TableCell className="text-center font-bold text-rose-600">
+                              {m.absentCount}
+                            </TableCell>
+                            <TableCell className="text-center font-bold text-slate-600 dark:text-slate-300">
+                              {m.onLeaveCount}
+                            </TableCell>
+                            <TableCell className="text-center font-bold">
+                              {payable}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <Badge variant="outline" className="text-xs">
+                                {pct}%
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="min-w-[200px] max-w-sm whitespace-normal">
+                              {sortedDays.length === 0 ? (
+                                <span className="text-xs text-muted-foreground">
+                                  No days marked for {selectedMonth}
+                                </span>
+                              ) : (
+                                <div className="flex flex-wrap gap-1">
+                                  {sortedDays.map(([dayNum, info]) => (
+                                    <Badge
+                                      key={dayNum}
+                                      variant="outline"
+                                      title={`${selectedMonth}-${dayNum}: ${info.status}${info.checkInTime ? ` (${info.checkInTime})` : ''}`}
+                                      className={`px-1.5 py-0.5 text-[10px] ${
+                                        ATTENDANCE_BADGE_CLASS[info.status] || ''
+                                      }`}
+                                    >
+                                      {dayNum}:{' '}
+                                      {SHORT_CODE[info.status] || info.status}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    )}
                   </TableBody>
                 </Table>
               </div>
@@ -639,130 +711,6 @@ export default function StaffAttendanceView({
           </Card>
         </TabsContent>
       </Tabs>
-
-      {/* Add Staff Modal */}
-      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Add Staff Member</DialogTitle>
-            <DialogDescription>
-              Choose &quot;Driver&quot; under Role to assign a hotel vehicle and enable pickup dispatch.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="staff-name">Full Name</Label>
-                <Input
-                  id="staff-name"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter full name"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="staff-phone">Phone Number</Label>
-                <Input
-                  id="staff-phone"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Enter phone number"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="min-w-0 space-y-1.5">
-                <Label>Role</Label>
-                <Select value={role} onValueChange={setRole}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STAFF_ROLES.map((r) => (
-                      <SelectItem key={r} value={r}>
-                        {r}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="min-w-0 space-y-1.5">
-                <Label>Shift</Label>
-                <Select value={shift} onValueChange={setShift}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SHIFTS.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="min-w-0 space-y-1.5">
-                <Label title={`Attendance (${selectedDate})`}>Attendance</Label>
-                <Select
-                  value={attendanceStatus}
-                  onValueChange={setAttendanceStatus}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ATTENDANCE_OPTIONS.map((st) => (
-                      <SelectItem key={st} value={st}>
-                        {st}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {role === 'Driver' && (
-              <div className="space-y-1.5 rounded-lg border bg-muted/40 p-3">
-                <Label htmlFor="staff-vehicle">
-                  Assigned Vehicle (for Driver Role)
-                </Label>
-                <Input
-                  id="staff-vehicle"
-                  value={vehicleAssigned}
-                  onChange={(e) => setVehicleAssigned(e.target.value)}
-                  placeholder="Enter vehicle number & model"
-                />
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label htmlFor="staff-notes">Notes (Optional)</Label>
-              <Input
-                id="staff-notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Floor responsibility or special duty"
-              />
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsAddOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit">Save Staff Member</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

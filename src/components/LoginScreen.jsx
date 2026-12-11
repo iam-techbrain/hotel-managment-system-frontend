@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Lock,
   Mail,
@@ -8,7 +8,6 @@ import {
   Sparkles,
   Eye,
   EyeOff,
-  UserCog,
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,55 +21,95 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import ModeToggle from '@/components/ModeToggle';
+import { formatRoleLabel } from '@/store/useHotelStore';
 import { HOTEL_INFO } from '@/data/mockHotelData';
 
 const HOTEL_HERO_IMAGE = '/images/about-exterior.webp';
 
+const FALLBACK_ADMIN = {
+  id: 'ADMIN-01',
+  name: 'Hotel Admin',
+  role: 'admin',
+  accountType: 'admin',
+  email: 'admin@hoteldeltadream.in',
+  shift: 'Full Day',
+  phone: '+91 74884 63288',
+};
+
 export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
-  const [accountType, setAccountType] = useState('admin');
-  const [selectedStaffId, setSelectedStaffId] = useState(
-    staffList[0]?.id || 'FD-STAFF'
-  );
+  const usersList = staffList.length > 0 ? staffList : [FALLBACK_ADMIN];
+
+  const [selectedUserId, setSelectedUserId] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const selectedUser =
+    usersList.find((u) => String(u.id) === String(selectedUserId)) || null;
+
+  useEffect(() => {
+    if (
+      selectedUserId &&
+      !usersList.some((u) => String(u.id) === String(selectedUserId))
+    ) {
+      setSelectedUserId('');
+      setEmail('');
+    }
+  }, [staffList]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleUserChange = (nextId) => {
+    setSelectedUserId(nextId);
+    const found = usersList.find((u) => String(u.id) === String(nextId));
+    setEmail(found?.email || '');
+    setPassword('');
+    setErrorMsg('');
+  };
 
   const hotelName = pmsSettings?.hotelName || HOTEL_INFO.name;
   const hotelAddress =
     pmsSettings?.hotelAddress || HOTEL_INFO.address || 'Patna, Bihar';
   const hotelCode = pmsSettings?.hotelCode || HOTEL_INFO.propertyCode;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const isAdmin = accountType === 'admin';
-    const matchedStaff = !isAdmin
-      ? staffList.find((m) => String(m.id) === String(selectedStaffId)) ||
-        staffList[0]
-      : null;
+    if (!selectedUser) {
+      setErrorMsg('Please select a user account first.');
+      return;
+    }
+    setErrorMsg('');
+    setIsSubmitting(true);
+
+    const isAdmin =
+      selectedUser?.accountType === 'admin' ||
+      /admin|owner/i.test(selectedUser?.role || '');
 
     const cleanEmail =
       email.trim().toLowerCase() ||
-      (isAdmin
-        ? 'admin@hoteldeltadream.in'
-        : `${(matchedStaff?.name || 'staff').toLowerCase().replace(/\s+/g, '.')}@hoteldeltadream.in`);
+      selectedUser?.email ||
+      `${(selectedUser?.name || 'user').toLowerCase().replace(/\s+/g, '.')}@hoteldeltadream.in`;
 
-    onLogin({
-      name: isAdmin ? 'Hotel Admin' : matchedStaff?.name || 'Staff User',
+    const res = await onLogin({
+      name: selectedUser?.name || 'Hotel Admin',
       email: cleanEmail,
       password,
-      role: isAdmin
-        ? 'Hotel Owner / Admin'
-        : matchedStaff?.role || 'Front Desk',
+      role: selectedUser?.role || (isAdmin ? 'Hotel Owner / Admin' : 'Staff'),
       accountType: isAdmin ? 'admin' : 'staff',
-      shift: isAdmin ? 'Full Day' : matchedStaff?.shift || 'Full Day',
-      staffId: isAdmin ? 'ADMIN-01' : matchedStaff?.id || 'FD-STAFF',
-      phone: matchedStaff?.phone || '+91 74884 63288',
+      shift: selectedUser?.shift || 'Full Day',
+      staffId: selectedUser?.id || 'ADMIN-01',
+      phone: selectedUser?.phone || '+91 74884 63288',
     });
+
+    setIsSubmitting(false);
+    if (res && res.ok === false) {
+      setErrorMsg(res.error || 'Invalid password or account.');
+    }
   };
 
   return (
     <div className="grid min-h-screen w-full lg:grid-cols-2">
-      {/* Left Side: Select & Login Form */}
+      {/* Left Side: Users Dropdown + Password Login Form */}
       <div className="relative flex flex-col justify-between bg-background px-6 py-8 sm:px-12 lg:px-16">
         {/* Top Bar: Brand + Theme Toggle */}
         <div className="flex items-center justify-between">
@@ -99,63 +138,33 @@ export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
               Sign in to your account
             </h1>
             <p className="text-sm text-muted-foreground">
-              Select your login role to access the portal.
+              Select your user account and enter your password to access the portal.
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Account Role Selector (Admin / Staff) */}
+            {/* Single Dropdown from Users Table */}
             <div className="space-y-1.5">
-              <Label>Select Login Type</Label>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setAccountType('admin')}
-                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all ${
-                    accountType === 'admin'
-                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                      : 'border-border bg-background text-muted-foreground hover:bg-muted'
-                  }`}
-                >
-                  <UserCog className="size-4" />
-                  <span>Admin</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAccountType('staff')}
-                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all ${
-                    accountType === 'staff'
-                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                      : 'border-border bg-background text-muted-foreground hover:bg-muted'
-                  }`}
-                >
-                  <Users className="size-4" />
-                  <span>Staff</span>
-                </button>
-              </div>
+              <Label className="flex items-center gap-1.5">
+                <Users className="size-3.5 text-muted-foreground" />
+                <span>Select User *</span>
+              </Label>
+              <Select
+                value={selectedUserId}
+                onValueChange={handleUserChange}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select user" />
+                </SelectTrigger>
+                <SelectContent>
+                  {usersList.map((u) => (
+                    <SelectItem key={u.id} value={String(u.id)}>
+                      {u.name} — {formatRoleLabel(u.role || 'staff')}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-
-            {/* Staff Member Selector when Staff is chosen */}
-            {accountType === 'staff' && staffList.length > 0 && (
-              <div className="space-y-1.5">
-                <Label>Select Staff Member</Label>
-                <Select
-                  value={String(selectedStaffId)}
-                  onValueChange={setSelectedStaffId}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose staff member" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {staffList.map((member) => (
-                      <SelectItem key={member.id} value={String(member.id)}>
-                        {member.name} ({member.role || 'Staff'})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
 
             <div className="space-y-1.5">
               <Label htmlFor="login-email" className="flex items-center gap-1.5">
@@ -169,9 +178,7 @@ export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={
-                  accountType === 'admin'
-                    ? 'admin@hoteldeltadream.in'
-                    : 'staff@hoteldeltadream.in'
+                  selectedUser?.email || 'user@hoteldeltadream.in'
                 }
               />
             </div>
@@ -179,12 +186,13 @@ export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
             <div className="space-y-1.5">
               <Label htmlFor="login-password" className="flex items-center gap-1.5">
                 <Lock className="size-3.5 text-muted-foreground" />
-                <span>Password (Optional)</span>
+                <span>Password *</span>
               </Label>
               <div className="relative">
                 <Input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
+                  required
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -206,10 +214,18 @@ export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
               </div>
             </div>
 
-            <Button type="submit" className="mt-2 w-full gap-2">
-              <span>
-                Sign In as {accountType === 'admin' ? 'Admin' : 'Staff'}
-              </span>
+            {errorMsg && (
+              <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+                {errorMsg}
+              </p>
+            )}
+
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="mt-2 w-full gap-2"
+            >
+              <span>{isSubmitting ? 'Signing In...' : 'Sign In'}</span>
               <ArrowRight className="size-4" />
             </Button>
           </form>

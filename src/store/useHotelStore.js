@@ -15,6 +15,7 @@ export const VALID_TABS = [
   'complaints',
   'feedback',
   'dataflow',
+  'users',
   'settings',
   'privacy-policy',
   'terms-and-conditions',
@@ -42,6 +43,16 @@ export function isAdminUser(user) {
   );
 }
 
+export function formatRoleLabel(role) {
+  const raw = String(role || '').trim();
+  if (!raw) return 'Staff';
+  return raw
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
 export function getAllowedTabs(user) {
   const legalTabs = [
     'privacy-policy',
@@ -64,7 +75,7 @@ export function getAllowedTabs(user) {
   ) {
     return ['rooms', 'complaints', 'staff', ...legalTabs];
   }
-  return VALID_TABS.filter((t) => t !== 'settings');
+  return VALID_TABS.filter((t) => t !== 'settings' && t !== 'users');
 }
 
 const DEFAULT_ADMIN_USER = {
@@ -260,8 +271,14 @@ export const useHotelStore = create((set, get) => ({
       if (res?.user) {
         finalUser = { ...user, ...res.user };
       }
-    } catch {
-      // Allow local session fallback when backend is unreachable
+    } catch (err) {
+      const msg = err?.message || 'Invalid login credentials';
+      const isNetworkError = /failed to fetch|networkerror|load failed/i.test(msg);
+      if (!isNetworkError) {
+        toast.error(msg);
+        return { ok: false, error: msg };
+      }
+      // Allow local session fallback only when backend is unreachable
     }
     try {
       sessionStorage.setItem('hotel_pms_user', JSON.stringify(finalUser));

@@ -91,7 +91,7 @@ export default function DriverDispatchView({
   const [isDispatchOpen, setIsDispatchOpen] = useState(false);
 
   const drivers = useMemo(
-    () => staff.filter((s) => s.role === 'Driver'),
+    () => staff.filter((s) => String(s.role || '').toLowerCase() === 'driver'),
     [staff]
   );
 

@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   MessageSquareHeart,
   GitBranch,
+  UserCog,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -100,6 +101,11 @@ const OPERATIONS_ITEMS = [
     id: 'dataflow',
     label: 'Data Flow & Schema',
     icon: GitBranch,
+  },
+  {
+    id: 'users',
+    label: 'Users & Access',
+    icon: UserCog,
   },
   {
     id: 'settings',

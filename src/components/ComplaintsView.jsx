@@ -125,7 +125,10 @@ export default function ComplaintsView({
     setCategory(COMPLAINT_CATEGORIES[0]);
     setPriority('High');
     setAssignedTo(
-      staff.find((s) => s.role === 'Maintenance')?.name || staff[0]?.name || ''
+      staff.find((s) => String(s.role || '').toLowerCase() === 'maintenance')
+        ?.name ||
+      staff[0]?.name ||
+      ''
     );
     setDescription('');
     setIsAddOpen(true);

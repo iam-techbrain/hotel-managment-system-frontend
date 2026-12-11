@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { HOTEL_INFO } from '@/data/mockHotelData';
+import { formatRoleLabel } from '@/store/useHotelStore';
 
 export function getUserInitials(name = '') {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -45,16 +46,15 @@ export function getUserInitials(name = '') {
 
 export function ProfileDialog({ open, onOpenChange, user, onSaveProfile }) {
   const [name, setName] = useState(user?.name || '');
-  const [role, setRole] = useState(user?.role || 'Front Desk Manager');
-  const [shift, setShift] = useState(user?.shift || 'Morning A');
+  const role = user?.role || 'Front Desk Manager';
+  const [shift, setShift] = useState(user?.shift || 'Full Day');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
 
   useEffect(() => {
     if (open && user) {
       setName(user.name || '');
-      setRole(user.role || 'Front Desk Manager');
-      setShift(user.shift || 'Morning A');
+      setShift(user.shift || 'Full Day');
       setEmail(user.email || '');
       setPhone(user.phone || '');
     }
@@ -98,7 +98,7 @@ export function ProfileDialog({ open, onOpenChange, user, onSaveProfile }) {
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <Badge variant="secondary" className="text-[11px]">
-                {role}
+                {formatRoleLabel(role)}
               </Badge>
               <Badge
                 variant="outline"
@@ -128,24 +128,15 @@ export function ProfileDialog({ open, onOpenChange, user, onSaveProfile }) {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="profile-role" className="text-xs">
-                Role
+                Role (Fixed)
               </Label>
-              <Select value={role} onValueChange={setRole}>
-                <SelectTrigger id="profile-role" className="w-full text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Front Desk Manager" className="text-xs">
-                    Front Desk Manager
-                  </SelectItem>
-                  <SelectItem value="Hotel Owner / Admin" className="text-xs">
-                    Hotel Owner / Admin
-                  </SelectItem>
-                  <SelectItem value="Night Shift Reception" className="text-xs">
-                    Night Shift Reception
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <Input
+                id="profile-role"
+                value={formatRoleLabel(role)}
+                readOnly
+                disabled
+                className="bg-muted/60 text-xs"
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -157,14 +148,20 @@ export function ProfileDialog({ open, onOpenChange, user, onSaveProfile }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Morning A" className="text-xs">
-                    Morning A (7 AM – 3 PM)
+                  <SelectItem value="Full Day" className="text-xs">
+                    Full Day
                   </SelectItem>
-                  <SelectItem value="Evening B" className="text-xs">
-                    Evening B (3 PM – 11 PM)
+                  <SelectItem value="Morning" className="text-xs">
+                    Morning
                   </SelectItem>
-                  <SelectItem value="Night C" className="text-xs">
-                    Night C (11 PM – 7 AM)
+                  <SelectItem value="Afternoon" className="text-xs">
+                    Afternoon
+                  </SelectItem>
+                  <SelectItem value="Evening" className="text-xs">
+                    Evening
+                  </SelectItem>
+                  <SelectItem value="Night" className="text-xs">
+                    Night
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -205,16 +202,6 @@ export function ProfileDialog({ open, onOpenChange, user, onSaveProfile }) {
                 placeholder="Enter phone number"
               />
             </div>
-          </div>
-
-          <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <Building2 className="size-3.5 text-primary" />
-              <span>Assigned Property</span>
-            </span>
-            <span className="font-semibold text-foreground">
-              {HOTEL_INFO.name} ({HOTEL_INFO.propertyCode})
-            </span>
           </div>
 
           <DialogFooter className="border-t pt-4">
