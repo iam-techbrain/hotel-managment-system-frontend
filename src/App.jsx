@@ -137,6 +137,15 @@ export default function App() {
     return () => window.removeEventListener('popstate', syncTabFromUrl);
   }, [syncTabFromUrl]);
 
+  useEffect(() => {
+    if (isAuthenticated && activeTab === 'login') {
+      const nextAllowed = allowedTabs.filter(
+        (t) => t !== 'landing' && t !== 'login'
+      );
+      navigateToTab(nextAllowed[0] || 'dashboard');
+    }
+  }, [isAuthenticated, activeTab, allowedTabs, navigateToTab]);
+
   const availableRooms = useMemo(
     () => rooms.filter((r) => r.status === 'Available' && r.type !== 'Hall'),
     [rooms]
@@ -320,11 +329,11 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <AlertCircle className="size-4 shrink-0" />
                 <span>
-                  Backend API se data load nahi ho paya ({apiError}). Contabo server aur{' '}
+                  Unable to load data from the backend API ({apiError}). Please check the server status and{' '}
                   <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-xs">
                     VITE_API_BASE_URL
-                  </code>{' '}
-                  check karein.
+                  </code>
+                  .
                 </span>
               </div>
               <button

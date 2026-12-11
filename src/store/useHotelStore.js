@@ -269,18 +269,29 @@ export const useHotelStore = create((set, get) => ({
     } catch {
       // Ignore storage error
     }
-    const { activeTab, navigateToTab } = get();
+    const { activeTab } = get();
     const nextAllowed = getAllowedTabs(finalUser).filter(
       (t) => t !== 'landing' && t !== 'login'
     );
-    if (
+    const shouldRedirect =
       activeTab === 'landing' ||
       activeTab === 'login' ||
-      !nextAllowed.includes(activeTab)
-    ) {
-      navigateToTab(nextAllowed[0] || 'dashboard');
+      !nextAllowed.includes(activeTab);
+    const targetTab = shouldRedirect ? nextAllowed[0] || 'dashboard' : activeTab;
+
+    set({
+      currentUser: finalUser,
+      isAuthenticated: true,
+      activeTab: targetTab,
+    });
+    try {
+      const targetPath = targetTab === 'landing' ? '/' : `/${targetTab}`;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    } catch {
+      // Ignore history restriction
     }
-    set({ currentUser: finalUser, isAuthenticated: true });
     toast.success(`Signed in as ${finalUser.name} (${finalUser.role})`);
   },
 
