@@ -6,6 +6,7 @@ import {
   Award,
   Download,
   BedDouble,
+  UtensilsCrossed,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -44,7 +45,13 @@ import {
   formatShortDate,
 } from '@/data/mockHotelData';
 
-export default function AnalyticsReports({ rooms, bookings, channels = [] }) {
+export default function AnalyticsReports({
+  rooms,
+  bookings,
+  channels = [],
+  diningOrders = [],
+  menuItems = [],
+}) {
   const analytics = useMemo(() => {
     const validBookings = bookings.filter((b) => b.status !== 'Cancelled');
     const totalRevenue = validBookings.reduce((sum, b) => sum + b.amount, 0);
@@ -164,6 +171,35 @@ export default function AnalyticsReports({ rooms, bookings, channels = [] }) {
       };
     });
 
+    const validOrders = diningOrders.filter((o) => o.status !== 'Cancelled');
+    const cafeteriaRevenue = validOrders.reduce(
+      (sum, o) => sum + (Number(o.totalAmount) || 0),
+      0
+    );
+    const cafeteriaPaidRevenue = validOrders
+      .filter((o) => o.paymentStatus === 'Paid')
+      .reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
+    const cafeteriaPendingRevenue = cafeteriaRevenue - cafeteriaPaidRevenue;
+    const servedOrdersCount = validOrders.filter(
+      (o) => o.status === 'Served'
+    ).length;
+
+    const dishTally = {};
+    validOrders.forEach((ord) => {
+      (ord.items || []).forEach((it) => {
+        const key = it.name || 'Dish';
+        if (!dishTally[key]) {
+          dishTally[key] = { name: key, qty: 0, revenue: 0 };
+        }
+        const q = Number(it.qty) || 1;
+        dishTally[key].qty += q;
+        dishTally[key].revenue += (Number(it.price) || 0) * q;
+      });
+    });
+    const topDishes = Object.values(dishTally)
+      .sort((a, b) => b.qty - a.qty)
+      .slice(0, 5);
+
     return {
       totalRevenue,
       totalNights,
@@ -180,8 +216,17 @@ export default function AnalyticsReports({ rooms, bookings, channels = [] }) {
       trendData,
       channelStats,
       categoryStats,
+      cafeteria: {
+        totalOrders: validOrders.length,
+        servedOrdersCount,
+        totalRevenue: cafeteriaRevenue,
+        paidRevenue: cafeteriaPaidRevenue,
+        pendingRevenue: cafeteriaPendingRevenue,
+        menuCount: menuItems.length,
+        topDishes,
+      },
     };
-  }, [rooms, bookings, channels]);
+  }, [rooms, bookings, channels, diningOrders, menuItems]);
 
   const handleExportCsv = () => {
     const headers = [
@@ -657,6 +702,108 @@ export default function AnalyticsReports({ rooms, bookings, channels = [] }) {
           </CardContent>
         </Card>
       </div>
+
+      {/* Cafeteria & Dining Performance Report */}
+      <Card className="shadow-xs">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b px-5 py-4">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <UtensilsCrossed className="size-4 text-primary" />
+              Cafeteria &amp; Dining Report
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Live food orders, paid vs room-bill revenue, and top selling dishes
+            </CardDescription>
+          </div>
+          <Badge variant="secondary" className="text-xs">
+            {analytics.cafeteria.menuCount} Menu Items
+          </Badge>
+        </CardHeader>
+
+        <CardContent className="space-y-5 p-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border bg-muted/30 p-3.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Total Orders
+              </p>
+              <p className="mt-1 text-2xl font-bold">
+                {analytics.cafeteria.totalOrders}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {analytics.cafeteria.servedOrdersCount} served
+              </p>
+            </div>
+
+            <div className="rounded-xl border bg-muted/30 p-3.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Cafeteria Revenue
+              </p>
+              <p className="mt-1 text-2xl font-bold">
+                {formatINR(analytics.cafeteria.totalRevenue)}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                All valid food orders
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3.5 dark:border-emerald-500/30 dark:bg-emerald-950/20">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                Dining Paid (Cash/UPI)
+              </p>
+              <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                {formatINR(analytics.cafeteria.paidRevenue)}
+              </p>
+              <p className="mt-0.5 text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                Collected directly
+              </p>
+            </div>
+
+            <div className="rounded-xl border bg-muted/30 p-3.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Room Bill / Pending
+              </p>
+              <p className="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400">
+                {formatINR(analytics.cafeteria.pendingRevenue)}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Added to room or pending
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Top Selling Dishes
+            </h4>
+            {analytics.cafeteria.topDishes.length === 0 ? (
+              <div className="rounded-lg border border-dashed py-6 text-center text-xs text-muted-foreground">
+                No cafeteria orders placed yet.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {analytics.cafeteria.topDishes.map((dish, idx) => (
+                  <div
+                    key={dish.name}
+                    className="flex items-center justify-between rounded-lg border bg-background px-3.5 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">
+                        #{idx + 1} {dish.name}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {dish.qty} {dish.qty === 1 ? 'plate/item' : 'plates/items'} sold
+                      </p>
+                    </div>
+                    <span className="ml-2 shrink-0 font-bold text-primary">
+                      {formatINR(dish.revenue)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

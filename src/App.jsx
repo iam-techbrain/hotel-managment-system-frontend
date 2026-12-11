@@ -348,6 +348,8 @@ export default function App() {
               rooms={rooms}
               bookings={bookings}
               channels={channels}
+              diningOrders={diningOrders}
+              menuItems={menuItems}
             />
           )}
 
