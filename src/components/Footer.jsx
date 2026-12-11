@@ -64,6 +64,20 @@ export default function Footer({ onNavigateTab, pmsSettings }) {
             </button>
             <button
               type="button"
+              onClick={() => onNavigateTab('disclaimer')}
+              className="transition-colors hover:text-foreground"
+            >
+              Disclaimer
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('refund-policy')}
+              className="transition-colors hover:text-foreground"
+            >
+              Refund Policy
+            </button>
+            <button
+              type="button"
               onClick={() => setSupportOpen(true)}
               className="transition-colors hover:text-foreground"
             >

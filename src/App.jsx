@@ -26,6 +26,7 @@ import RoomInvoiceModal from '@/components/RoomInvoiceModal';
 import AdminEditDialog from '@/components/AdminEditDialog';
 import Footer from '@/components/Footer';
 import LoginScreen from '@/components/LoginScreen';
+import LandingPage from '@/components/LandingPage';
 import {
   ProfileDialog,
   SettingsDialog,
@@ -221,11 +222,56 @@ export default function App() {
   );
 
   if (!isAuthenticated) {
+    if (activeTab === 'landing') {
+      return (
+        <LandingPage
+          pmsSettings={pmsSettings}
+          rooms={rooms}
+          onGoLogin={() => navigateToTab('login')}
+          onNavigateLegal={(tab) => navigateToTab(tab)}
+        />
+      );
+    }
+    if (
+      activeTab === 'privacy-policy' ||
+      activeTab === 'terms-and-conditions' ||
+      activeTab === 'disclaimer' ||
+      activeTab === 'refund-policy'
+    ) {
+      const legalType =
+        activeTab === 'privacy-policy'
+          ? 'privacy'
+          : activeTab === 'disclaimer'
+            ? 'disclaimer'
+            : activeTab === 'refund-policy'
+              ? 'refund'
+              : 'terms';
+      return (
+        <div className="min-h-screen bg-background px-4 py-8 sm:px-6 lg:px-8">
+          <LegalPageView
+            type={legalType}
+            pmsSettings={pmsSettings}
+            onBack={() => navigateToTab('landing')}
+          />
+        </div>
+      );
+    }
     return (
       <LoginScreen
         onLogin={login}
         staffList={staff}
         pmsSettings={pmsSettings}
+      />
+    );
+  }
+
+  if (activeTab === 'landing') {
+    return (
+      <LandingPage
+        pmsSettings={pmsSettings}
+        rooms={rooms}
+        onGoLogin={() => navigateToTab('dashboard')}
+        onNavigateLegal={(tab) => navigateToTab(tab)}
       />
     );
   }
@@ -484,6 +530,22 @@ export default function App() {
           {activeTab === 'terms-and-conditions' && (
             <LegalPageView
               type="terms"
+              pmsSettings={pmsSettings}
+              onBack={() => navigateToTab('dashboard')}
+            />
+          )}
+
+          {activeTab === 'disclaimer' && (
+            <LegalPageView
+              type="disclaimer"
+              pmsSettings={pmsSettings}
+              onBack={() => navigateToTab('dashboard')}
+            />
+          )}
+
+          {activeTab === 'refund-policy' && (
+            <LegalPageView
+              type="refund"
               pmsSettings={pmsSettings}
               onBack={() => navigateToTab('dashboard')}
             />

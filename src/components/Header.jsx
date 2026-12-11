@@ -64,6 +64,8 @@ export default function Header({
     settings: 'Settings & Channels',
     'privacy-policy': 'Privacy Policy',
     'terms-and-conditions': 'Terms & Conditions',
+    disclaimer: 'Disclaimer',
+    'refund-policy': 'Refund Policy',
   };
 
   return (

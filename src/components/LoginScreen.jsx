@@ -2,277 +2,206 @@ import React, { useState } from 'react';
 import {
   Building2,
   Lock,
-  User,
-  UserCheck,
+  Mail,
   ArrowRight,
   ShieldCheck,
-  Shield,
-  Users,
+  MapPin,
+  Sparkles,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import ModeToggle from '@/components/ModeToggle';
 import { HOTEL_INFO } from '@/data/mockHotelData';
 
-const STAFF_ROLES = [
-  'Front Desk',
-  'Manager',
-  'Driver',
-  'Housekeeping',
-  'Chef',
-  'Waiter',
-  'Maintenance',
-  'Security',
-];
+const HOTEL_HERO_IMAGE =
+  'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1400&q=85';
 
 export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
-  const [accountType, setAccountType] = useState('staff');
-  const [selectedStaffId, setSelectedStaffId] = useState('');
-  const [fullName, setFullName] = useState('John Carter');
-  const [staffId, setStaffId] = useState('FD-MANAGER');
-  const [password, setPassword] = useState('••••••••');
-  const [role, setRole] = useState('Front Desk');
-  const [shift, setShift] = useState('Full Day');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
-  const handleAccountTypeChange = (type) => {
-    setAccountType(type);
-    setSelectedStaffId('');
-    if (type === 'admin') {
-      setFullName('Hotel Admin');
-      setStaffId('ADMIN-01');
-      setRole('Hotel Owner / Admin');
-      setShift('Full Day');
-    } else {
-      setFullName('John Carter');
-      setStaffId('FD-MANAGER');
-      setRole('Front Desk');
-      setShift('Full Day');
-    }
-  };
-
-  const handleSelectExistingStaff = (id) => {
-    setSelectedStaffId(id);
-    const member = staffList.find((s) => s.id === id);
-    if (member) {
-      setFullName(member.name);
-      setStaffId(member.id);
-      if (STAFF_ROLES.includes(member.role)) {
-        setRole(member.role);
-      }
-      if (member.shift) {
-        setShift(member.shift);
-      }
-    }
-  };
+  const hotelName = pmsSettings?.hotelName || HOTEL_INFO.name;
+  const hotelAddress =
+    pmsSettings?.hotelAddress || HOTEL_INFO.address || 'Indiranagar, Bengaluru';
+  const hotelCode = pmsSettings?.hotelCode || HOTEL_INFO.propertyCode;
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const isAdmin = accountType === 'admin';
-    const cleanName = fullName.trim() || (isAdmin ? 'Hotel Admin' : 'John Carter');
-    const emailSlug = cleanName.toLowerCase().replace(/\s+/g, '.');
+    const cleanEmail = email.trim().toLowerCase();
+    const localPart = cleanEmail.split('@')[0] || '';
+    const isAdmin =
+      localPart === 'admin' ||
+      localPart.startsWith('admin.') ||
+      localPart.includes('owner');
+
+    const matchedStaff = staffList.find((m) => {
+      const slug = (m.name || '').toLowerCase().trim().replace(/\s+/g, '.');
+      return slug && localPart === slug;
+    });
+
+    const derivedName = localPart.replace(/[._-]+/g, ' ');
+    const cleanName = matchedStaff?.name
+      ? matchedStaff.name
+      : derivedName
+        ? derivedName.replace(/\b\w/g, (c) => c.toUpperCase())
+        : isAdmin
+          ? 'Hotel Admin'
+          : 'Staff User';
+
     onLogin({
       name: cleanName,
-      role: isAdmin ? 'Hotel Owner / Admin' : role,
-      accountType,
-      shift,
-      staffId: staffId.trim() || (isAdmin ? 'ADMIN-01' : 'FD-MANAGER'),
-      email: `${emailSlug}@deltadream.in`,
-      phone: '+91 98450 00112',
+      email: cleanEmail,
+      password,
+      role: isAdmin
+        ? 'Hotel Owner / Admin'
+        : matchedStaff?.role || 'Front Desk',
+      accountType: isAdmin ? 'admin' : 'staff',
+      shift: isAdmin ? 'Full Day' : matchedStaff?.shift || 'Full Day',
+      staffId: isAdmin
+        ? 'ADMIN-01'
+        : matchedStaff?.id || 'FD-STAFF',
+      phone: matchedStaff?.phone || '+91 98450 00112',
     });
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-muted/40 px-4 py-10">
-      <div className="absolute top-4 right-4">
-        <ModeToggle />
-      </div>
-
-      <Card className="w-full max-w-md shadow-xl">
-        <CardHeader className="border-b bg-muted/30 pb-5 text-center">
-          <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md">
-            <Building2 className="size-6" />
+    <div className="grid min-h-screen w-full lg:grid-cols-2">
+      {/* Left Side: Email & Password Login Form */}
+      <div className="relative flex flex-col justify-between bg-background px-6 py-8 sm:px-12 lg:px-16">
+        {/* Top Bar: Brand + Theme Toggle */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+              <Building2 className="size-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold leading-none tracking-tight">
+                {hotelName}
+              </p>
+              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                {hotelCode}
+              </p>
+            </div>
           </div>
-          <CardTitle className="text-xl font-bold tracking-tight">
-            {pmsSettings?.hotelName || HOTEL_INFO.name}
-          </CardTitle>
-          <CardDescription>
-            Admin &amp; Staff Portal Sign In
-          </CardDescription>
-        </CardHeader>
+          <ModeToggle />
+        </div>
 
-        <CardContent className="pt-5">
-          {/* Admin vs Staff Login Switcher */}
-          <Tabs
-            value={accountType}
-            onValueChange={handleAccountTypeChange}
-            className="mb-4"
-          >
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="staff" className="gap-1.5 text-xs">
-                <Users className="size-3.5" />
-                Staff Login
-              </TabsTrigger>
-              <TabsTrigger value="admin" className="gap-1.5 text-xs">
-                <Shield className="size-3.5" />
-                Admin Login
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          <div className="mb-4 rounded-lg border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
-            {accountType === 'admin'
-              ? 'Admin access: Add Floors, Rooms, Menu Items, Staff Members, Channel Distributors & APIs.'
-              : 'Staff access: Bookings, Check-In/Out, Dining Orders, Driver Dispatch, Attendance & Complaints.'}
+        {/* Center Form Container */}
+        <div className="mx-auto my-8 w-full max-w-md space-y-6">
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-bold tracking-tight">
+              Sign in to your account
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Enter your email address and password to access the portal.
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {accountType === 'staff' && staffList.length > 0 && (
-              <div className="space-y-1.5">
-                <Label htmlFor="existing-staff" className="text-xs">
-                  Select Staff Member (Optional)
-                </Label>
-                <Select
-                  value={selectedStaffId}
-                  onValueChange={handleSelectExistingStaff}
-                >
-                  <SelectTrigger id="existing-staff" className="w-full text-xs">
-                    <SelectValue placeholder="Choose from added staff..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {staffList.map((m) => (
-                      <SelectItem key={m.id} value={m.id} className="text-xs">
-                        {m.name} — {m.role} ({m.id})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="staff-name" className="flex items-center gap-1.5">
-                <User className="size-3.5 text-muted-foreground" />
-                <span>{accountType === 'admin' ? 'Admin Name *' : 'Staff Full Name *'}</span>
+            <div className="space-y-1.5">
+              <Label htmlFor="login-email" className="flex items-center gap-1.5">
+                <Mail className="size-3.5 text-muted-foreground" />
+                <span>Email ID *</span>
               </Label>
               <Input
-                id="staff-name"
-                type="text"
+                id="login-email"
+                type="email"
                 required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Enter your full name"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter your email address"
               />
             </div>
 
-            {accountType === 'staff' && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="min-w-0 space-y-2">
-                  <Label htmlFor="staff-role">Staff Role</Label>
-                  <Select value={role} onValueChange={setRole}>
-                    <SelectTrigger id="staff-role" className="w-full text-xs">
-                      <SelectValue placeholder="Select staff role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STAFF_ROLES.map((r) => (
-                        <SelectItem key={r} value={r} className="text-xs">
-                          {r}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="min-w-0 space-y-2">
-                  <Label htmlFor="staff-shift">Shift</Label>
-                  <Select value={shift} onValueChange={setShift}>
-                    <SelectTrigger id="staff-shift" className="w-full text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Full Day" className="text-xs">
-                        Full Day
-                      </SelectItem>
-                      <SelectItem value="Morning" className="text-xs">
-                        Morning
-                      </SelectItem>
-                      <SelectItem value="Afternoon" className="text-xs">
-                        Afternoon
-                      </SelectItem>
-                      <SelectItem value="Evening" className="text-xs">
-                        Evening
-                      </SelectItem>
-                      <SelectItem value="Night" className="text-xs">
-                        Night
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="staff-id" className="flex items-center gap-1.5">
-                <UserCheck className="size-3.5 text-muted-foreground" />
-                <span>{accountType === 'admin' ? 'Admin ID' : 'Staff ID'}</span>
-              </Label>
-              <Input
-                id="staff-id"
-                type="text"
-                required
-                value={staffId}
-                onChange={(e) => setStaffId(e.target.value)}
-                placeholder={accountType === 'admin' ? 'Enter admin ID' : 'Enter staff ID'}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="staff-pin" className="flex items-center gap-1.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="login-password" className="flex items-center gap-1.5">
                 <Lock className="size-3.5 text-muted-foreground" />
-                <span>Password / PIN</span>
+                <span>Password *</span>
               </Label>
-              <Input
-                id="staff-pin"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password or PIN"
-              />
+              <div className="relative">
+                <Input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <Button type="submit" className="mt-2 w-full gap-2">
-              <span>
-                {accountType === 'admin'
-                  ? 'Sign In as Admin'
-                  : 'Sign In as Staff'}
-              </span>
+              <span>Sign In</span>
               <ArrowRight className="size-4" />
             </Button>
           </form>
-        </CardContent>
+        </div>
 
-        <CardFooter className="justify-center border-t bg-muted/30 py-3 text-xs font-medium text-muted-foreground">
-          <ShieldCheck className="mr-1.5 size-3.5 text-emerald-600 dark:text-emerald-400" />
-          <span>Role-Based Access Control Enabled</span>
-        </CardFooter>
-      </Card>
+        {/* Bottom Security Badge */}
+        <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+          <span>Authorized Access Only</span>
+        </div>
+      </div>
+
+      {/* Right Side: Full-Bleed Hotel Image Panel */}
+      <div className="relative hidden overflow-hidden bg-slate-900 lg:block">
+        <img
+          src={HOTEL_HERO_IMAGE}
+          alt={hotelName}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-slate-950/20" />
+
+        {/* Overlay Property Info Card */}
+        <div className="relative z-10 flex h-full flex-col justify-between p-10 text-white">
+          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-medium backdrop-blur-md">
+            <Sparkles className="size-3.5 text-amber-300" />
+            <span>Property Management &amp; Channel Manager</span>
+          </div>
+
+          <div className="max-w-lg space-y-3 rounded-2xl border border-white/15 bg-slate-950/55 p-6 backdrop-blur-md">
+            <h2 className="text-2xl font-bold tracking-tight">{hotelName}</h2>
+            <p className="flex items-center gap-1.5 text-sm text-slate-200">
+              <MapPin className="size-4 shrink-0 text-indigo-300" />
+              <span>{hotelAddress}</span>
+            </p>
+            <div className="grid grid-cols-3 gap-2 pt-2 text-center text-xs">
+              <div className="rounded-lg bg-white/10 px-2.5 py-2">
+                <p className="font-semibold">Rooms &amp; Hall</p>
+                <p className="text-[11px] text-slate-300">Live Grid</p>
+              </div>
+              <div className="rounded-lg bg-white/10 px-2.5 py-2">
+                <p className="font-semibold">OTA Sync</p>
+                <p className="text-[11px] text-slate-300">Multi-Channel</p>
+              </div>
+              <div className="rounded-lg bg-white/10 px-2.5 py-2">
+                <p className="font-semibold">Billing &amp; Ops</p>
+                <p className="text-[11px] text-slate-300">GST &amp; Dining</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

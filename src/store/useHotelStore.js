@@ -3,6 +3,8 @@ import { toast } from 'sonner';
 import { hotelApi, clearAuthToken } from '@/lib/api';
 
 export const VALID_TABS = [
+  'landing',
+  'login',
   'dashboard',
   'rooms',
   'bookings',
@@ -16,6 +18,8 @@ export const VALID_TABS = [
   'settings',
   'privacy-policy',
   'terms-and-conditions',
+  'disclaimer',
+  'refund-policy',
 ];
 
 export function getTabFromPath() {
@@ -23,9 +27,11 @@ export function getTabFromPath() {
     const slug = window.location.pathname
       .replace(/^\/+|\/+$/g, '')
       .toLowerCase();
-    return VALID_TABS.includes(slug) ? slug : 'dashboard';
+    if (!slug || slug === 'home') return 'landing';
+    if (slug === 'admin' || slug === 'staff-login') return 'login';
+    return VALID_TABS.includes(slug) ? slug : 'landing';
   } catch {
-    return 'dashboard';
+    return 'landing';
   }
 }
 
@@ -37,7 +43,12 @@ export function isAdminUser(user) {
 }
 
 export function getAllowedTabs(user) {
-  const legalTabs = ['privacy-policy', 'terms-and-conditions'];
+  const legalTabs = [
+    'privacy-policy',
+    'terms-and-conditions',
+    'disclaimer',
+    'refund-policy',
+  ];
   if (isAdminUser(user)) return VALID_TABS;
   const role = (user?.role || '').toLowerCase();
   if (role === 'driver') {
@@ -76,6 +87,15 @@ function loadStoredUser() {
   return DEFAULT_ADMIN_USER;
 }
 
+function loadStoredAuth() {
+  try {
+    return sessionStorage.getItem('hotel_pms_auth') === 'true';
+  } catch {
+    // Ignore storage error
+  }
+  return false;
+}
+
 const DEFAULT_PMS_SETTINGS = {
   autoOtaSync: true,
   defaultGst: true,
@@ -104,7 +124,7 @@ function loadStoredSettings() {
 
 export const useHotelStore = create((set, get) => ({
   // Auth & User
-  isAuthenticated: true,
+  isAuthenticated: loadStoredAuth(),
   currentUser: loadStoredUser(),
   pmsSettings: loadStoredSettings(),
 
@@ -146,10 +166,10 @@ export const useHotelStore = create((set, get) => ({
   setBookingModalMode: (bookingModalMode) => set({ bookingModalMode }),
 
   navigateToTab: (tab) => {
-    const nextTab = VALID_TABS.includes(tab) ? tab : 'dashboard';
+    const nextTab = VALID_TABS.includes(tab) ? tab : 'landing';
     set({ activeTab: nextTab });
     try {
-      const targetPath = nextTab === 'dashboard' ? '/' : `/${nextTab}`;
+      const targetPath = nextTab === 'landing' ? '/' : `/${nextTab}`;
       if (window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
       }
@@ -245,12 +265,19 @@ export const useHotelStore = create((set, get) => ({
     }
     try {
       sessionStorage.setItem('hotel_pms_user', JSON.stringify(finalUser));
+      sessionStorage.setItem('hotel_pms_auth', 'true');
     } catch {
       // Ignore storage error
     }
     const { activeTab, navigateToTab } = get();
-    const nextAllowed = getAllowedTabs(finalUser);
-    if (!nextAllowed.includes(activeTab)) {
+    const nextAllowed = getAllowedTabs(finalUser).filter(
+      (t) => t !== 'landing' && t !== 'login'
+    );
+    if (
+      activeTab === 'landing' ||
+      activeTab === 'login' ||
+      !nextAllowed.includes(activeTab)
+    ) {
       navigateToTab(nextAllowed[0] || 'dashboard');
     }
     set({ currentUser: finalUser, isAuthenticated: true });
@@ -261,9 +288,11 @@ export const useHotelStore = create((set, get) => ({
     clearAuthToken();
     try {
       sessionStorage.removeItem('hotel_pms_user');
+      sessionStorage.setItem('hotel_pms_auth', 'false');
     } catch {
       // Ignore storage error
     }
+    get().navigateToTab('login');
     set({
       selectedRoomNumber: null,
       isNewBookingOpen: false,

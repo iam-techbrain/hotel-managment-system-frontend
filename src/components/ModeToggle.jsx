@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-export default function ModeToggle() {
+export default function ModeToggle({ className = '' }) {
   const { setTheme, theme } = useTheme();
 
   return (
@@ -18,7 +18,7 @@ export default function ModeToggle() {
         <Button
           variant="outline"
           size="icon"
-          className="h-9 w-9 shrink-0"
+          className={`h-9 w-9 shrink-0 text-foreground ${className}`}
           aria-label="Toggle color theme"
           title="Switch Light / Dark Mode"
         >
