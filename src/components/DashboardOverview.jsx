@@ -159,6 +159,10 @@ export default function DashboardOverview({
       totalRooms > 0 ? Math.round((occupiedRooms / totalRooms) * 100) : 0;
 
     const totalRevenue = periodBookings.reduce((sum, b) => sum + b.amount, 0);
+    const paidRevenue = periodBookings
+      .filter((b) => b.paymentStatus === 'Paid')
+      .reduce((sum, b) => sum + b.amount, 0);
+    const pendingRevenue = totalRevenue - paidRevenue;
     const directRevenue = periodBookings
       .filter((b) => b.channel === 'DIRECT')
       .reduce((sum, b) => sum + b.amount, 0);
@@ -179,6 +183,8 @@ export default function DashboardOverview({
       availableCount: availableRoomsList.length,
       availableBreakdown,
       totalRevenue,
+      paidRevenue,
+      pendingRevenue,
       directRevenue,
       otaRevenue,
     };
@@ -385,15 +391,15 @@ export default function DashboardOverview({
           </CardContent>
           <CardFooter className="justify-between gap-2 border-t px-5 pt-3 text-xs text-muted-foreground">
             <span>
-              OTA:{' '}
-              <strong className="font-semibold text-primary">
-                {formatINR(kpis.otaRevenue)}
+              Paid:{' '}
+              <strong className="font-semibold text-emerald-700 dark:text-emerald-400">
+                {formatINR(kpis.paidRevenue)}
               </strong>
             </span>
             <span>
-              Direct:{' '}
-              <strong className="font-semibold text-emerald-700 dark:text-emerald-400">
-                {formatINR(kpis.directRevenue)}
+              Pending:{' '}
+              <strong className="font-semibold text-amber-600 dark:text-amber-400">
+                {formatINR(kpis.pendingRevenue)}
               </strong>
             </span>
           </CardFooter>

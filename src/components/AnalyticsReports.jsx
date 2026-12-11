@@ -53,9 +53,10 @@ export default function AnalyticsReports({ rooms, bookings, channels = [] }) {
 
     const guestRooms = rooms.filter((r) => r.type !== 'Hall');
     const occupiedCount = guestRooms.filter((r) => r.status === 'Occupied').length;
-    const occupancyRate =
-      guestRooms.length > 0 ? occupiedCount / guestRooms.length : 0;
-    const revpar = Math.round(adr * occupancyRate);
+    const paidBookings = validBookings.filter((b) => b.paymentStatus === 'Paid');
+    const paidRevenue = paidBookings.reduce((sum, b) => sum + b.amount, 0);
+    const pendingRevenue = totalRevenue - paidRevenue;
+    const paidCount = paidBookings.length;
 
     const directRevenue = validBookings
       .filter((b) => b.channel === 'DIRECT')
@@ -167,7 +168,9 @@ export default function AnalyticsReports({ rooms, bookings, channels = [] }) {
       totalRevenue,
       totalNights,
       adr,
-      revpar,
+      paidRevenue,
+      pendingRevenue,
+      paidCount,
       directRevenue,
       directShare,
       totalCommission,
@@ -269,12 +272,12 @@ export default function AnalyticsReports({ rooms, bookings, channels = [] }) {
           </CardFooter>
         </Card>
 
-        {/* Card 2: RevPAR */}
+        {/* Card 2: Collected Revenue (Paid vs Pending) */}
         <Card className="justify-between gap-4 py-5 transition-shadow hover:shadow-md">
           <CardContent className="px-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                RevPAR
+                Collected (Paid)
               </span>
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
                 <TrendingUp className="size-4" />
@@ -282,16 +285,18 @@ export default function AnalyticsReports({ rooms, bookings, channels = [] }) {
             </div>
             <div className="mt-2.5 flex items-baseline gap-2">
               <p className="text-3xl font-bold tracking-tight">
-                {formatINR(analytics.revpar)}
+                {formatINR(analytics.paidRevenue)}
               </p>
               <span className="text-xs font-medium text-muted-foreground">
-                / room
+                {analytics.paidCount} paid
               </span>
             </div>
           </CardContent>
           <CardFooter className="justify-between border-t px-5 pt-3 text-xs">
-            <span className="text-muted-foreground">Inventory base</span>
-            <span className="font-semibold">{analytics.guestRoomsCount} Rooms</span>
+            <span className="text-muted-foreground">Pending / Pay at Hotel</span>
+            <span className="font-semibold text-amber-600 dark:text-amber-400">
+              {formatINR(analytics.pendingRevenue)}
+            </span>
           </CardFooter>
         </Card>
 
