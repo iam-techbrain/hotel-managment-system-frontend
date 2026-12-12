@@ -11,6 +11,7 @@ import {
   Phone,
   Eye,
   EyeOff,
+  Trash2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,14 +44,9 @@ import {
 
 const USER_ROLES = [
   { value: 'admin', label: 'Admin' },
-  { value: 'manager', label: 'Manager' },
   { value: 'front-desk', label: 'Front Desk' },
   { value: 'driver', label: 'Driver' },
   { value: 'chef', label: 'Chef' },
-  { value: 'waiter', label: 'Waiter' },
-  { value: 'housekeeping', label: 'Housekeeping' },
-  { value: 'maintenance', label: 'Maintenance' },
-  { value: 'security', label: 'Security' },
 ];
 
 const SHIFTS = ['Full Day', 'Morning', 'Afternoon', 'Evening', 'Night'];
@@ -59,6 +55,7 @@ export default function UsersManagementView({
   users = [],
   onAddUser,
   onUpdateUser,
+  onDeleteUser,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -305,15 +302,29 @@ export default function UsersManagementView({
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openEditModal(u)}
-                            className="gap-1.5 text-xs"
-                          >
-                            <Pencil className="size-3.5" />
-                            Edit / Password
-                          </Button>
+                          <div className="flex justify-end gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => openEditModal(u)}
+                              className="gap-1.5 text-xs"
+                            >
+                              <Pencil className="size-3.5" />
+                              Edit / Password
+                            </Button>
+                            {onDeleteUser && u.id !== 'ADMIN-01' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => onDeleteUser(u)}
+                                className="gap-1 border-rose-200 text-rose-600 hover:bg-rose-50 text-xs dark:border-rose-500/30 dark:text-rose-400"
+                                title="Delete User"
+                              >
+                                <Trash2 className="size-3.5" />
+                                Delete
+                              </Button>
+                            )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
@@ -334,12 +345,14 @@ export default function UsersManagementView({
               Create a new user login account with role, shift, and password.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleAddSubmit} className="space-y-4">
+          <form onSubmit={handleAddSubmit} autoComplete="off" className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="add-user-name">Full Name *</Label>
                 <Input
                   id="add-user-name"
+                  name="new-user-fullname"
+                  autoComplete="off"
                   required
                   value={addForm.name}
                   onChange={(e) =>
@@ -352,10 +365,17 @@ export default function UsersManagementView({
                 <Label htmlFor="add-user-phone">Phone Number *</Label>
                 <Input
                   id="add-user-phone"
+                  name="new-user-mobile"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="off"
                   required
                   value={addForm.phone}
                   onChange={(e) =>
-                    setAddForm((f) => ({ ...f, phone: e.target.value }))
+                    setAddForm((f) => ({
+                      ...f,
+                      phone: e.target.value.replace(/[^0-9+\-\s]/g, ''),
+                    }))
                   }
                   placeholder="+91 98XXXXXXXX"
                 />
@@ -381,6 +401,7 @@ export default function UsersManagementView({
                   <Input
                     id="add-user-pass"
                     type={showAddPass ? 'text' : 'password'}
+                    autoComplete="new-password"
                     required
                     value={addForm.password}
                     onChange={(e) =>
@@ -404,28 +425,7 @@ export default function UsersManagementView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <Label>Access Type</Label>
-                <Select
-                  value={addForm.accountType}
-                  onValueChange={(v) =>
-                    setAddForm((f) => ({
-                      ...f,
-                      accountType: v,
-                      role: v === 'admin' ? 'admin' : f.role,
-                    }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="staff">Staff</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Role</Label>
                 <Select
@@ -434,11 +434,11 @@ export default function UsersManagementView({
                     setAddForm((f) => ({
                       ...f,
                       role: v,
-                      accountType: /admin|owner/i.test(v) ? 'admin' : 'staff',
+                      accountType: v === 'admin' ? 'admin' : 'staff',
                     }))
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -456,7 +456,7 @@ export default function UsersManagementView({
                   value={addForm.shift}
                   onValueChange={(v) => setAddForm((f) => ({ ...f, shift: v }))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -496,12 +496,14 @@ export default function UsersManagementView({
               Update user details, change role, or set a new login password.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleEditSubmit} className="space-y-4">
+          <form onSubmit={handleEditSubmit} autoComplete="off" className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="edit-user-name">Full Name *</Label>
                 <Input
                   id="edit-user-name"
+                  name="edit-user-fullname"
+                  autoComplete="off"
                   required
                   value={editForm.name}
                   onChange={(e) =>
@@ -513,10 +515,17 @@ export default function UsersManagementView({
                 <Label htmlFor="edit-user-phone">Phone Number *</Label>
                 <Input
                   id="edit-user-phone"
+                  name="edit-user-mobile"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="off"
                   required
                   value={editForm.phone}
                   onChange={(e) =>
-                    setEditForm((f) => ({ ...f, phone: e.target.value }))
+                    setEditForm((f) => ({
+                      ...f,
+                      phone: e.target.value.replace(/[^0-9+\-\s]/g, ''),
+                    }))
                   }
                 />
               </div>
@@ -564,24 +573,7 @@ export default function UsersManagementView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <Label>Access Type</Label>
-                <Select
-                  value={editForm.accountType}
-                  onValueChange={(v) =>
-                    setEditForm((f) => ({ ...f, accountType: v }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="staff">Staff</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Role</Label>
                 <Select
@@ -590,11 +582,11 @@ export default function UsersManagementView({
                     setEditForm((f) => ({
                       ...f,
                       role: v,
-                      accountType: /admin|owner/i.test(v) ? 'admin' : 'staff',
+                      accountType: v === 'admin' ? 'admin' : 'staff',
                     }))
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -614,7 +606,7 @@ export default function UsersManagementView({
                     setEditForm((f) => ({ ...f, shift: v }))
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

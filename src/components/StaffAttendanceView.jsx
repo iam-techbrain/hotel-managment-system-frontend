@@ -40,17 +40,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-const STAFF_ROLES = [
-  'admin',
-  'manager',
-  'front-desk',
-  'driver',
-  'chef',
-  'waiter',
-  'housekeeping',
-  'maintenance',
-  'security',
-];
+const STAFF_ROLES = ['admin', 'front-desk', 'driver', 'chef'];
 
 const ATTENDANCE_OPTIONS = ['Present', 'Half-Day', 'Absent', 'On Leave'];
 
@@ -102,6 +92,7 @@ export default function StaffAttendanceView({
   staff = [],
   monthlyAttendance = [],
   onUpdateAttendance,
+  readOnly = false,
 }) {
   const todayIso = new Date().toISOString().split('T')[0];
   const [subTab, setSubTab] = useState('monthly');
@@ -202,6 +193,7 @@ export default function StaffAttendanceView({
   }, [enrichedStaff, roleFilter, statusFilter, searchQuery]);
 
   const handleCycleDayAttendance = (member, dayStr) => {
+    if (readOnly) return;
     const currentStatus = member.monthRow?.records?.[dayStr]?.status || '';
     const idx = ATTENDANCE_OPTIONS.indexOf(currentStatus);
     const nextStatus =
@@ -260,10 +252,12 @@ export default function StaffAttendanceView({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold tracking-tight">
-            Month-wise Staff Attendance Register
+            {readOnly ? 'My Attendance Register' : 'Month-wise Staff Attendance Register'}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Click any date cell (01–{daysCount}) to mark or update attendance, or export the monthly CSV report.
+            {readOnly
+              ? 'View-only: Your monthly attendance record (marked by Admin / Front Desk).'
+              : `Click any date cell (01–${daysCount}) to mark or update attendance, or export the monthly CSV report.`}
           </p>
         </div>
         <Button
@@ -364,29 +358,35 @@ export default function StaffAttendanceView({
                     {formatMonthLabel(selectedMonth)} — Attendance Sheet
                   </CardTitle>
                   <CardDescription>
-                    Click any day box to cycle: P (Present) → HD (Half-Day) → A (Absent) → L (On Leave)
+                    {readOnly
+                      ? 'View-only monthly attendance status (P / HD / A / L)'
+                      : 'Click any day box to cycle: P (Present) → HD (Half-Day) → A (Absent) → L (On Leave)'}
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search staff..."
-                    className="h-9 w-40 text-xs"
-                  />
-                  <Select value={roleFilter} onValueChange={setRoleFilter}>
-                    <SelectTrigger className="h-9 w-36 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="All">All Roles</SelectItem>
-                      {STAFF_ROLES.map((r) => (
-                        <SelectItem key={r} value={r}>
-                          {formatRoleLabel(r)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {!readOnly && (
+                    <>
+                      <Input
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search staff..."
+                        className="h-9 w-40 text-xs"
+                      />
+                      <Select value={roleFilter} onValueChange={setRoleFilter}>
+                        <SelectTrigger className="h-9 w-36 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="All">All Roles</SelectItem>
+                          {STAFF_ROLES.map((r) => (
+                            <SelectItem key={r} value={r}>
+                              {formatRoleLabel(r)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </>
+                  )}
                   <div className="flex items-center gap-1.5">
                     <Label htmlFor="month-picker" className="text-xs">
                       Month:
@@ -506,11 +506,18 @@ export default function StaffAttendanceView({
                                 <TableCell key={d} className="px-[1px] py-1.5 text-center">
                                   <button
                                     type="button"
+                                    disabled={readOnly}
                                     onClick={() =>
                                       handleCycleDayAttendance(member, d)
                                     }
-                                    title={`${member.name} (${selectedMonth}-${d}): ${status || 'Unmarked'} — Click to mark`}
-                                    className={`h-6 w-[21px] rounded border text-[9px] font-semibold leading-none transition-colors ${cellCls}`}
+                                    title={
+                                      readOnly
+                                        ? `${member.name} (${selectedMonth}-${d}): ${status || 'Unmarked'}`
+                                        : `${member.name} (${selectedMonth}-${d}): ${status || 'Unmarked'} — Click to mark`
+                                    }
+                                    className={`h-6 w-[21px] rounded border text-[9px] font-semibold leading-none transition-colors ${cellCls} ${
+                                      readOnly ? 'cursor-default' : ''
+                                    }`}
                                   >
                                     {code}
                                   </button>

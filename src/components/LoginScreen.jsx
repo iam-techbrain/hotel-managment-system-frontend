@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import ModeToggle from '@/components/ModeToggle';
-import { formatRoleLabel } from '@/store/useHotelStore';
+import { formatRoleLabel, getStoredTestPassword } from '@/store/useHotelStore';
 import { HOTEL_INFO } from '@/data/mockHotelData';
 
 const HOTEL_HERO_IMAGE = '/images/about-exterior.webp';
@@ -63,7 +63,7 @@ export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
     setSelectedUserId(nextId);
     const found = usersList.find((u) => String(u.id) === String(nextId));
     setEmail(found?.email || '');
-    setPassword('');
+    setPassword(getStoredTestPassword(found));
     setErrorMsg('');
   };
 
@@ -212,6 +212,9 @@ export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
                   )}
                 </button>
               </div>
+              <p className="text-[11px] text-muted-foreground">
+                Testing mode: password auto-fills when you select a user.
+              </p>
             </div>
 
             {errorMsg && (

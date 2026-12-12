@@ -17,6 +17,7 @@ import {
   Lock,
   Layers,
   Pencil,
+  Trash2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -99,6 +100,7 @@ export default function RoomGrid({
   onAddRoom,
   onAddFloor,
   onEditRoom,
+  onDeleteRoom,
 }) {
   const [floorFilter, setFloorFilter] = useState('All');
   const [typeFilter, setTypeFilter] = useState('All');
@@ -865,6 +867,28 @@ export default function RoomGrid({
                           >
                             <Pencil className="size-2.5" />
                             Edit
+                          </span>
+                        )}
+                        {onDeleteRoom && (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteRoom(room.number);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onDeleteRoom(room.number);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded border border-rose-200 px-1.5 py-0.5 text-[10px] font-medium text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400"
+                            title="Delete Room"
+                          >
+                            <Trash2 className="size-2.5" />
+                            Del
                           </span>
                         )}
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary opacity-85 group-hover:opacity-100">

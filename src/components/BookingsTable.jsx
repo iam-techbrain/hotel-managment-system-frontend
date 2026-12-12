@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   BedDouble,
   Pencil,
+  Trash2,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -85,6 +86,7 @@ export default function BookingsTable({
   onGenerateBill,
   onOpenHallBooking,
   onEditBooking,
+  onDeleteBooking,
 }) {
   const [bookingScope, setBookingScope] = useState('all'); // 'all' | 'rooms' | 'hall'
   const [searchQuery, setSearchQuery] = useState('');
@@ -600,22 +602,38 @@ export default function BookingsTable({
                         {formatINR(row.concession)}
                       </div>
                     )}
-                    <div className="mt-1.5 flex flex-col gap-1">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <PaymentStatusBadge status={row.paymentStatus} />
                       <BookingStatusBadge status={row.status} />
+                      {row.hasDriver && (
+                        <Badge
+                          variant="outline"
+                          className="border-indigo-200 bg-indigo-50 text-[10px] text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-950/50 dark:text-indigo-300"
+                        >
+                          Driver
+                        </Badge>
+                      )}
+                      {row.hasCanteen && (
+                        <Badge
+                          variant="outline"
+                          className="border-amber-200 bg-amber-50 text-[10px] text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-300"
+                        >
+                          Canteen
+                        </Badge>
+                      )}
                     </div>
                   </TableCell>
 
                   {/* Column 5: Actions */}
                   <TableCell className="whitespace-nowrap py-3.5 text-right align-middle">
-                    <div className="inline-flex flex-col items-end gap-1.5">
+                    <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                       {row.kind === 'room' ? (
                         <>
                           {row.status === 'Confirmed' && (
                             <Button
                               size="xs"
                               onClick={() => onCheckIn(row.id)}
-                              className="w-24 gap-1 bg-emerald-600 text-white hover:bg-emerald-700"
+                              className="h-7 gap-1 px-2.5 bg-emerald-600 text-white hover:bg-emerald-700"
                             >
                               <LogIn className="size-3 shrink-0" />
                               Check In
@@ -627,7 +645,7 @@ export default function BookingsTable({
                               variant="outline"
                               size="xs"
                               onClick={() => onCheckOut(row.id)}
-                              className="w-24 gap-1 border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-600 dark:hover:text-white"
+                              className="h-7 gap-1 px-2.5 border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-600 dark:hover:text-white"
                             >
                               <LogOut className="size-3 shrink-0" />
                               Check Out
@@ -641,41 +659,48 @@ export default function BookingsTable({
                                 variant="outline"
                                 size="xs"
                                 onClick={() => onMarkRoomPaid(row.id)}
-                                className="w-24 gap-1 border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
+                                className="h-7 gap-1 px-2.5 border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"
                               >
                                 <CheckCircle2 className="size-3 shrink-0" />
                                 Mark Paid
                               </Button>
                             )}
 
-                          {onEditBooking && (
-                            <Button
-                              variant="outline"
-                              size="xs"
-                              onClick={() => onEditBooking(row)}
-                              className="w-24 gap-1"
-                              title="Edit Booking"
-                            >
-                              <Pencil className="size-3 shrink-0" />
-                              Edit
-                            </Button>
-                          )}
-
-                          {row.status !== 'Cancelled' ? (
+                          {row.status !== 'Cancelled' && (
                             <Button
                               variant="outline"
                               size="xs"
                               onClick={() => onGenerateBill(row.id)}
-                              className="w-24 gap-1 border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
+                              className="h-7 gap-1 px-2.5 border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
                               title="Generate Room Bill"
                             >
                               <Receipt className="size-3 shrink-0" />
                               Bill
                             </Button>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">
-                              —
-                            </span>
+                          )}
+
+                          {onEditBooking && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onEditBooking(row)}
+                              className="h-7 w-7 p-0"
+                              title="Edit Booking"
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                          )}
+
+                          {onDeleteBooking && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onDeleteBooking(row)}
+                              className="h-7 w-7 p-0 border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400"
+                              title="Delete Booking"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
                           )}
 
                           {row.status === 'Confirmed' && (
@@ -683,11 +708,10 @@ export default function BookingsTable({
                               variant="outline"
                               size="xs"
                               onClick={() => onCancelBooking(row.id)}
-                              className="w-24 gap-1 text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                              className="h-7 w-7 p-0 text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
                               title="Cancel Booking"
                             >
-                              <XCircle className="size-3 shrink-0" />
-                              Cancel
+                              <XCircle className="size-3.5" />
                             </Button>
                           )}
                         </>

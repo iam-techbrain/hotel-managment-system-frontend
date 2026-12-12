@@ -68,6 +68,7 @@ export default function ComplaintsView({
   rooms,
   bookings,
   staff,
+  readOnly = false,
   onCreateComplaint,
   onUpdateComplaintStatus,
   onEditComplaint,
@@ -179,16 +180,20 @@ export default function ComplaintsView({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold tracking-tight">
-            Guest Complaints &amp; Maintenance Issues
+            {readOnly ? 'My Assigned Complaints' : 'Guest Complaints & Maintenance Issues'}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Log room/hall complaints, assign staff &amp; track resolution status
+            {readOnly
+              ? 'View-only list of complaints or issues assigned to you'
+              : 'Log room/hall complaints, assign staff & track resolution status'}
           </p>
         </div>
-        <Button size="sm" onClick={openNewDialog} className="gap-1.5">
-          <Plus className="size-4" />
-          Log Complaint / Issue
-        </Button>
+        {!readOnly && (
+          <Button size="sm" onClick={openNewDialog} className="gap-1.5">
+            <Plus className="size-4" />
+            Log Complaint / Issue
+          </Button>
+        )}
       </div>
 
       {/* KPIs */}
@@ -366,43 +371,51 @@ export default function ComplaintsView({
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex flex-wrap justify-end gap-1">
-                          {item.status === 'Open' && (
-                            <Button
-                              size="xs"
-                              variant="outline"
-                              onClick={() =>
-                                onUpdateComplaintStatus(
-                                  item.id,
-                                  'In Progress',
-                                  item.resolutionNote,
-                                  item.assignedTo
-                                )
-                              }
-                            >
-                              Start Work
-                            </Button>
-                          )}
-                          {item.status !== 'Resolved' && (
-                            <Button
-                              size="xs"
-                              onClick={() => {
-                                setResolvingItem(item);
-                                setResolutionNote(item.resolutionNote || '');
-                              }}
-                            >
-                              Resolve
-                            </Button>
-                          )}
-                          {onEditComplaint && (
-                            <Button
-                              size="xs"
-                              variant="outline"
-                              onClick={() => onEditComplaint(item)}
-                              className="gap-1"
-                            >
-                              <Pencil className="size-3" />
-                              Edit
-                            </Button>
+                          {readOnly ? (
+                            <span className="text-[11px] text-muted-foreground">
+                              View Only
+                            </span>
+                          ) : (
+                            <>
+                              {item.status === 'Open' && (
+                                <Button
+                                  size="xs"
+                                  variant="outline"
+                                  onClick={() =>
+                                    onUpdateComplaintStatus(
+                                      item.id,
+                                      'In Progress',
+                                      item.resolutionNote,
+                                      item.assignedTo
+                                    )
+                                  }
+                                >
+                                  Start Work
+                                </Button>
+                              )}
+                              {item.status !== 'Resolved' && (
+                                <Button
+                                  size="xs"
+                                  onClick={() => {
+                                    setResolvingItem(item);
+                                    setResolutionNote(item.resolutionNote || '');
+                                  }}
+                                >
+                                  Resolve
+                                </Button>
+                              )}
+                              {onEditComplaint && (
+                                <Button
+                                  size="xs"
+                                  variant="outline"
+                                  onClick={() => onEditComplaint(item)}
+                                  className="gap-1"
+                                >
+                                  <Pencil className="size-3" />
+                                  Edit
+                                </Button>
+                              )}
+                            </>
                           )}
                         </div>
                       </TableCell>

@@ -71,17 +71,33 @@ const NAV_ITEMS = [
   },
 ];
 
-const OPERATIONS_ITEMS = [
+const DRIVER_ITEMS = [
+  {
+    id: 'driver-allocation',
+    label: 'Driver Allocation',
+    icon: User,
+  },
   {
     id: 'drivers',
-    label: 'Driver Dispatch',
+    label: 'Driver Bookings List',
     icon: Car,
   },
+];
+
+const DINING_ITEMS = [
   {
     id: 'dining',
-    label: 'Cafeteria & Dining',
+    label: 'Restaurant Orders',
     icon: UtensilsCrossed,
   },
+  {
+    id: 'dining-menu',
+    label: 'Restaurant Menu',
+    icon: Grid3X3,
+  },
+];
+
+const OPERATIONS_ITEMS = [
   {
     id: 'staff',
     label: 'Staff & Attendance',
@@ -97,6 +113,9 @@ const OPERATIONS_ITEMS = [
     label: 'Guest Feedback',
     icon: MessageSquareHeart,
   },
+];
+
+const ADMIN_SYSTEM_ITEMS = [
   {
     id: 'dataflow',
     label: 'Data Flow & Schema',
@@ -214,96 +233,71 @@ export default function AppSidebar({
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarSeparator />
+        {[
+          { label: 'Driver & Transport', items: DRIVER_ITEMS },
+          { label: 'Cafeteria & Dining', items: DINING_ITEMS },
+          { label: 'Operations & Support', items: OPERATIONS_ITEMS },
+          { label: 'Admin & System', items: ADMIN_SYSTEM_ITEMS },
+        ].map((group) => {
+          const visibleItems = group.items.filter(
+            (item) =>
+              (isAdmin || (item.id !== 'settings' && item.id !== 'users')) &&
+              (!allowedTabs || allowedTabs.includes(item.id))
+          );
+          if (visibleItems.length === 0) return null;
 
-        <SidebarGroup>
-          <SidebarGroupLabel>Operations &amp; Services</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {OPERATIONS_ITEMS.filter(
-                (item) =>
-                  (isAdmin || item.id !== 'settings') &&
-                  (!allowedTabs || allowedTabs.includes(item.id))
-              ).map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                const badgeCount =
-                  item.id === 'drivers'
-                    ? activeTripsCount
-                    : item.id === 'dining'
-                      ? activeOrdersCount
-                      : item.id === 'staff'
-                        ? presentStaffCount
-                        : item.id === 'complaints'
-                          ? openComplaintsCount
-                          : null;
+          return (
+            <React.Fragment key={group.label}>
+              <SidebarSeparator />
+              <SidebarGroup>
+                <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {visibleItems.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = activeTab === item.id;
+                      const badgeCount =
+                        item.id === 'drivers'
+                          ? activeTripsCount
+                          : item.id === 'dining'
+                            ? activeOrdersCount
+                            : item.id === 'staff'
+                              ? presentStaffCount
+                              : item.id === 'complaints'
+                                ? openComplaintsCount
+                                : null;
 
-                return (
-                  <SidebarMenuItem key={item.id}>
-                    <SidebarMenuButton
-                      isActive={isActive}
-                      tooltip={item.label}
-                      onClick={() => handleSelectNav(item.id)}
-                      className={badgeCount !== null ? 'pr-8' : undefined}
-                    >
-                      <Icon />
-                      <span>{item.label}</span>
-                    </SidebarMenuButton>
-                    {badgeCount !== null && (
-                      <SidebarMenuBadge
-                        className={
-                          isActive
-                            ? 'bg-primary text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground'
-                            : 'bg-muted text-muted-foreground peer-hover/menu-button:text-sidebar-accent-foreground'
-                        }
-                      >
-                        {badgeCount}
-                      </SidebarMenuBadge>
-                    )}
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarSeparator className="group-data-[collapsible=icon]:hidden" />
-
-        {/* Live OTA Channels Status (Hidden cleanly in icon-only collapsed mode) */}
-        <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-          <SidebarGroupLabel className="flex items-center justify-between pr-2">
-            <span>Channel Connections</span>
-            <RefreshCw className="size-3 text-emerald-600 dark:text-emerald-400" />
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <div className="mx-1 space-y-2 rounded-lg border bg-muted/40 p-3">
-              {['MMT', 'AGODA', 'GOIBIBO', 'BOOKING'].map((key) => {
-                const ch = CHANNELS[key];
-                return (
-                  <div
-                    key={key}
-                    className="flex items-center justify-between text-xs"
-                  >
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <span
-                        className={`size-2 shrink-0 rounded-full ${ch.dotClass}`}
-                      />
-                      <span className="font-medium text-foreground">
-                        {ch.name}
-                      </span>
-                    </div>
-                    <Badge
-                      variant="outline"
-                      className="h-5 border-emerald-200 bg-emerald-50 px-1.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300"
-                    >
-                      2-Way
-                    </Badge>
-                  </div>
-                );
-              })}
-            </div>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                      return (
+                        <SidebarMenuItem key={item.id}>
+                          <SidebarMenuButton
+                            isActive={isActive}
+                            tooltip={item.label}
+                            onClick={() => handleSelectNav(item.id)}
+                            className={badgeCount !== null ? 'pr-8' : undefined}
+                          >
+                            <Icon />
+                            <span>{item.label}</span>
+                          </SidebarMenuButton>
+                          {badgeCount !== null && (
+                            <SidebarMenuBadge
+                              className={
+                                isActive
+                                  ? 'bg-primary text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground'
+                                  : 'bg-muted text-muted-foreground peer-hover/menu-button:text-sidebar-accent-foreground'
+                              }
+                            >
+                              {badgeCount}
+                            </SidebarMenuBadge>
+                          )}
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            </React.Fragment>
+          );
+        })}
       </SidebarContent>
 
       {/* Clean Minimal Footer */}

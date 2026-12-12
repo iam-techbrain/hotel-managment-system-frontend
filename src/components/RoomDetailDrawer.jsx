@@ -57,7 +57,10 @@ export default function RoomDetailDrawer({
 
   return (
     <Sheet open={Boolean(room)} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+      <SheetContent
+        side="right"
+        className="flex h-full max-h-screen w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-md"
+      >
         {room && (
           <>
             <SheetHeader className="border-b px-6 py-4 pr-12">
@@ -77,7 +80,7 @@ export default function RoomDetailDrawer({
               </div>
             </SheetHeader>
 
-            <ScrollArea className="flex-1 px-6 py-5">
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
               <div className="space-y-6">
                 {/* Status & Rate Card */}
                 <div className="grid grid-cols-2 gap-3">
@@ -148,12 +151,14 @@ export default function RoomDetailDrawer({
                         )}
 
                         <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
-                          <Calendar className="size-4" />
+                          <Calendar className="size-4 shrink-0" />
                           <span>
-                            {formatShortDate(booking.checkIn)} →{' '}
+                            {formatShortDate(booking.checkIn)} (
+                            {booking.checkInTime || '12:00 PM'}) →{' '}
                             {formatShortDate(booking.checkOut)} (
+                            {booking.checkOutTime || '11:00 AM'}) •{' '}
                             {booking.nights}{' '}
-                            {booking.nights === 1 ? 'night' : 'nights'})
+                            {booking.nights === 1 ? 'night' : 'nights'}
                           </span>
                         </div>
 
@@ -285,7 +290,7 @@ export default function RoomDetailDrawer({
                   <p className="mt-1 text-xs">{room.housekeepingNote}</p>
                 </div>
               </div>
-            </ScrollArea>
+            </div>
 
             {/* Footer Actions */}
             <SheetFooter className="border-t bg-muted/30 px-6 py-4">

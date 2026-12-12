@@ -93,6 +93,9 @@ function extractSlotTimes(slotStr) {
   };
 }
 const CHECK_TIMES = [
+  '06:00 AM',
+  '07:00 AM',
+  '08:00 AM',
   '09:00 AM',
   '10:00 AM',
   '11:00 AM',
@@ -100,8 +103,20 @@ const CHECK_TIMES = [
   '01:00 PM',
   '02:00 PM',
   '03:00 PM',
+  '04:00 PM',
+  '05:00 PM',
   '06:00 PM',
+  '07:00 PM',
   '08:00 PM',
+  '09:00 PM',
+  '10:00 PM',
+  '11:00 PM',
+  '12:00 AM',
+  '01:00 AM',
+  '02:00 AM',
+  '03:00 AM',
+  '04:00 AM',
+  '05:00 AM',
 ];
 
 const createEmptyGuest = () => ({
@@ -139,6 +154,7 @@ export default function NewBookingModal({
   const [checkInTime, setCheckInTime] = useState('12:00 PM');
   const [checkOutTime, setCheckOutTime] = useState('11:00 AM');
   const [sourceLabel, setSourceLabel] = useState('Walk-in');
+  const [bookingStatus, setBookingStatus] = useState('Checked-In');
   const [paymentStatus, setPaymentStatus] = useState('Paid');
   const [guests, setGuests] = useState([createEmptyGuest()]);
   const [concession, setConcession] = useState('');
@@ -187,6 +203,7 @@ export default function NewBookingModal({
       setCheckInTime('12:00 PM');
       setCheckOutTime('11:00 AM');
       setSourceLabel('Walk-in');
+      setBookingStatus('Checked-In');
       setPaymentStatus('Paid');
       setGuests([createEmptyGuest()]);
       setConcession('');
@@ -334,6 +351,7 @@ export default function NewBookingModal({
       baseAmount: baseRoomTotal,
       concession: appliedConcession,
       amount: estimatedTotal,
+      status: bookingStatus,
       paymentStatus,
       sourceLabel,
       notes: notes.trim(),
@@ -623,6 +641,31 @@ export default function NewBookingModal({
                             {src}
                           </SelectItem>
                         ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="booking-status" className="text-xs">
+                      Check-in Status
+                    </Label>
+                    <Select
+                      value={bookingStatus}
+                      onValueChange={setBookingStatus}
+                    >
+                      <SelectTrigger
+                        id="booking-status"
+                        className="w-full text-xs"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Checked-In" className="text-xs">
+                          Checked-In (Arrived Now)
+                        </SelectItem>
+                        <SelectItem value="Confirmed" className="text-xs">
+                          Confirmed (Upcoming Arrival)
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

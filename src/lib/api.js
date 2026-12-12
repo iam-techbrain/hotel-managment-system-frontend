@@ -69,6 +69,10 @@ export const hotelApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  deleteRoom: (number) =>
+    request(`/rooms/${encodeURIComponent(number)}`, {
+      method: 'DELETE',
+    }),
 
   getBookings: () => request('/bookings'),
   createBooking: (payload) =>
@@ -97,6 +101,10 @@ export const hotelApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  deleteBooking: (id) =>
+    request(`/bookings/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
 
   getStaff: () => request('/staff'),
   getMonthlyAttendance: (month) =>
@@ -120,6 +128,10 @@ export const hotelApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  deleteStaff: (id) =>
+    request(`/staff/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
 
   getDriverTrips: () => request('/drivers/trips'),
   createDriverTrip: (payload) =>
@@ -137,6 +149,10 @@ export const hotelApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  deleteDriverTrip: (id) =>
+    request(`/drivers/trips/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
 
   getMenuItems: () => request('/dining/menu'),
   createMenuItem: (payload) =>
@@ -153,6 +169,10 @@ export const hotelApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  deleteMenuItem: (id) =>
+    request(`/dining/menu/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
   getOrders: () => request('/dining/orders'),
   createOrder: (payload) =>
     request('/dining/orders', {
@@ -168,6 +188,10 @@ export const hotelApi = {
     request(`/dining/orders/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
+    }),
+  deleteOrder: (id) =>
+    request(`/dining/orders/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     }),
 
   getComplaints: () => request('/complaints'),
@@ -224,6 +248,7 @@ export const hotelApi = {
       method: 'DELETE',
     }),
 
+  getPublicAvailability: () => request('/public/availability'),
   getSettings: () => request('/settings'),
   saveSettings: (payload) =>
     request('/settings', {

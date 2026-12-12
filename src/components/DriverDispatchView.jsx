@@ -11,6 +11,7 @@ import {
   UserCheck,
   Pencil,
   Calendar,
+  Trash2,
 } from 'lucide-react';
 import { TODAY_ISO } from '@/data/mockHotelData';
 
@@ -80,9 +81,12 @@ export default function DriverDispatchView({
   rooms,
   bookings,
   pmsSettings,
+  isDriverView = false,
+  viewMode = 'all',
   onCreateTrip,
   onUpdateTripStatus,
   onEditTrip,
+  onDeleteTrip,
 }) {
   const hotelLocation = pmsSettings?.hotelAddress
     ? `${pmsSettings?.hotelName || 'Hotel'}, ${pmsSettings.hotelAddress}`
@@ -224,21 +228,33 @@ export default function DriverDispatchView({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold tracking-tight">
-            Driver &amp; Guest Pickup Dispatch
+            {isDriverView
+              ? 'My Assigned Rides'
+              : viewMode === 'allocation'
+                ? 'Driver Allocation'
+                : viewMode === 'trips'
+                  ? 'Driver Bookings List'
+                  : 'Driver & Guest Pickup Dispatch'}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Track which driver went to pick up or drop guests for each room
+            {isDriverView
+              ? 'View your assigned guest pickup & drop trips and update ride status'
+              : viewMode === 'allocation'
+                ? 'View available hotel drivers and dispatch them for guest pickups or drops'
+                : 'Track all room-wise guest pickup & drop bookings'}
           </p>
         </div>
-        <Button
-          size="sm"
-          onClick={openDispatchDialog}
-          disabled={drivers.length === 0}
-          className="gap-1.5"
-        >
-          <Plus className="size-4" />
-          Dispatch Driver
-        </Button>
+        {!isDriverView && viewMode !== 'trips' && (
+          <Button
+            size="sm"
+            onClick={openDispatchDialog}
+            disabled={drivers.length === 0}
+            className="gap-1.5"
+          >
+            <Plus className="size-4" />
+            Dispatch Driver
+          </Button>
+        )}
       </div>
 
       {/* KPIs */}
@@ -307,46 +323,49 @@ export default function DriverDispatchView({
       </div>
 
       {/* Staff Driver Roster Strip */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-semibold">
-            Hotel Drivers Roster (from Staff)
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          {drivers.map((drv) => (
-            <div
-              key={drv.id}
-              className="flex items-start justify-between gap-2 rounded-lg border bg-muted/30 p-3"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold">{drv.name}</span>
-                  <Badge
-                    variant="outline"
-                    className={
-                      drv.attendanceStatus === 'Present'
-                        ? 'border-emerald-200 bg-emerald-50 text-[10px] text-emerald-700'
-                        : 'border-rose-200 bg-rose-50 text-[10px] text-rose-700'
-                    }
-                  >
-                    {drv.attendanceStatus}
-                  </Badge>
+      {viewMode !== 'trips' && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold">
+              Hotel Drivers Roster (from Staff)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {drivers.map((drv) => (
+              <div
+                key={drv.id}
+                className="flex items-start justify-between gap-2 rounded-lg border bg-muted/30 p-3"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold">{drv.name}</span>
+                    <Badge
+                      variant="outline"
+                      className={
+                        drv.attendanceStatus === 'Present'
+                          ? 'border-emerald-200 bg-emerald-50 text-[10px] text-emerald-700'
+                          : 'border-rose-200 bg-rose-50 text-[10px] text-rose-700'
+                      }
+                    >
+                      {drv.attendanceStatus}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {drv.vehicleAssigned || 'No vehicle assigned'}
+                  </p>
+                  <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Phone className="size-3" /> {drv.phone} • {drv.shift}
+                  </p>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {drv.vehicleAssigned || 'No vehicle assigned'}
-                </p>
-                <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Phone className="size-3" /> {drv.phone} • {drv.shift}
-                </p>
               </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Trips Table */}
-      <Card>
+      {viewMode !== 'allocation' && (
+        <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -461,6 +480,17 @@ export default function DriverDispatchView({
                               Edit
                             </Button>
                           )}
+                          {onDeleteTrip && (
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              onClick={() => onDeleteTrip(trip)}
+                              className="gap-1 border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400"
+                            >
+                              <Trash2 className="size-3" />
+                              Delete
+                            </Button>
+                          )}
                           {trip.status === 'En Route' && (
                             <Button
                               size="xs"
@@ -472,8 +502,7 @@ export default function DriverDispatchView({
                               Mark Picked Up
                             </Button>
                           )}
-                          {(trip.status === 'En Route' ||
-                            trip.status === 'Picked Up') && (
+                          {trip.status === 'Picked Up' && (
                             <Button
                               size="xs"
                               onClick={() =>
@@ -493,6 +522,7 @@ export default function DriverDispatchView({
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Dispatch Modal */}
       <Dialog open={isDispatchOpen} onOpenChange={setIsDispatchOpen}>

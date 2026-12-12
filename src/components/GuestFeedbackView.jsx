@@ -160,10 +160,12 @@ export default function GuestFeedbackView({
             Collect stay, dining &amp; driver experience ratings from hotel guests
           </p>
         </div>
-        <Button size="sm" onClick={openModal} className="gap-1.5">
-          <Plus className="size-4" />
-          Record Guest Feedback
-        </Button>
+        {onCreateFeedback && (
+          <Button size="sm" onClick={openModal} className="gap-1.5">
+            <Plus className="size-4" />
+            Record Guest Feedback
+          </Button>
+        )}
       </div>
 
       {/* KPIs */}
@@ -299,7 +301,8 @@ export default function GuestFeedbackView({
                 </div>
               </div>
 
-              {(item.status !== 'Reviewed' || onEditFeedback) && (
+              {(onEditFeedback ||
+                (onUpdateFeedbackStatus && item.status !== 'Reviewed')) && (
                 <div className="flex flex-wrap justify-end gap-1.5 border-t pt-2.5">
                   {onEditFeedback && (
                     <Button
@@ -312,7 +315,7 @@ export default function GuestFeedbackView({
                       Edit
                     </Button>
                   )}
-                  {item.status !== 'Reviewed' && (
+                  {onUpdateFeedbackStatus && item.status !== 'Reviewed' && (
                     <>
                       <Button
                         size="xs"

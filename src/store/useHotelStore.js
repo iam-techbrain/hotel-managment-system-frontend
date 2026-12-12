@@ -9,8 +9,10 @@ export const VALID_TABS = [
   'rooms',
   'bookings',
   'analytics',
+  'driver-allocation',
   'drivers',
   'dining',
+  'dining-menu',
   'staff',
   'complaints',
   'feedback',
@@ -43,6 +45,38 @@ export function isAdminUser(user) {
   );
 }
 
+function rememberTestPassword(id, email, password) {
+  if (!password) return;
+  try {
+    const raw = localStorage.getItem('hotel_pms_test_passwords');
+    const map = raw ? JSON.parse(raw) : {};
+    if (id) map[id] = password;
+    if (email) map[String(email).trim().toLowerCase()] = password;
+    localStorage.setItem('hotel_pms_test_passwords', JSON.stringify(map));
+  } catch {
+    // Ignore storage error
+  }
+}
+
+export function getStoredTestPassword(user) {
+  if (!user) return '';
+  try {
+    const raw = localStorage.getItem('hotel_pms_test_passwords');
+    const map = raw ? JSON.parse(raw) : {};
+    const byId = user.id ? map[user.id] : '';
+    const byEmail = user.email ? map[String(user.email).trim().toLowerCase()] : '';
+    if (byId) return byId;
+    if (byEmail) return byEmail;
+  } catch {
+    // Ignore storage error
+  }
+  const isAdm =
+    user.accountType === 'admin' || /admin|owner/i.test(user.role || '');
+  if (isAdm) return 'admin123';
+  if (String(user.role || '').toLowerCase() === 'chef') return 'chef123';
+  return '123456';
+}
+
 export function formatRoleLabel(role) {
   const raw = String(role || '').trim();
   if (!raw) return 'Staff';
@@ -63,17 +97,20 @@ export function getAllowedTabs(user) {
   if (isAdminUser(user)) return VALID_TABS;
   const role = (user?.role || '').toLowerCase();
   if (role === 'driver') {
-    return ['drivers', 'staff', 'complaints', ...legalTabs];
+    return ['drivers', 'staff', 'complaints', 'feedback', ...legalTabs];
   }
-  if (role === 'chef' || role === 'waiter') {
-    return ['dining', 'staff', 'complaints', ...legalTabs];
+  if (role === 'chef') {
+    return ['dining', 'dining-menu', 'staff', 'complaints', 'feedback', ...legalTabs];
+  }
+  if (role === 'waiter') {
+    return ['dining', 'staff', 'complaints', 'feedback', ...legalTabs];
   }
   if (
     role === 'housekeeping' ||
     role === 'maintenance' ||
     role === 'security'
   ) {
-    return ['rooms', 'complaints', 'staff', ...legalTabs];
+    return ['rooms', 'complaints', 'staff', 'feedback', ...legalTabs];
   }
   return VALID_TABS.filter((t) => t !== 'settings' && t !== 'users');
 }
@@ -153,6 +190,7 @@ export const useHotelStore = create((set, get) => ({
   invoiceBookingId: null,
 
   // Core Datasets (hydrated from backend API)
+  publicAvailability: null,
   rooms: [],
   customFloors: [],
   bookings: [],
@@ -177,7 +215,15 @@ export const useHotelStore = create((set, get) => ({
   setBookingModalMode: (bookingModalMode) => set({ bookingModalMode }),
 
   navigateToTab: (tab) => {
-    const nextTab = VALID_TABS.includes(tab) ? tab : 'landing';
+    let nextTab = VALID_TABS.includes(tab) ? tab : 'landing';
+    const { isAuthenticated, currentUser } = get();
+    if (isAuthenticated && nextTab !== 'landing' && nextTab !== 'login') {
+      const allowed = getAllowedTabs(currentUser);
+      if (!allowed.includes(nextTab)) {
+        nextTab =
+          allowed.find((t) => t !== 'landing' && t !== 'login') || 'dashboard';
+      }
+    }
     set({ activeTab: nextTab });
     try {
       const targetPath = nextTab === 'landing' ? '/' : `/${nextTab}`;
@@ -190,37 +236,18 @@ export const useHotelStore = create((set, get) => ({
   },
 
   syncTabFromUrl: () => {
-    set({ activeTab: getTabFromPath() });
+    get().navigateToTab(getTabFromPath());
   },
 
   // Backend Hydration
   hydrateFromBackend: async () => {
     set({ isInitialLoading: true, apiError: '' });
     try {
-      const [
-        apiRooms,
-        apiBookings,
-        apiStaff,
-        apiMonthlyAttendance,
-        apiTrips,
-        apiMenu,
-        apiOrders,
-        apiComplaints,
-        apiFeedbacks,
-        apiChannels,
-        apiSettings,
-      ] = await Promise.all([
-        hotelApi.getRooms(),
-        hotelApi.getBookings(),
-        hotelApi.getStaff(),
-        hotelApi.getMonthlyAttendance(),
-        hotelApi.getDriverTrips(),
-        hotelApi.getMenuItems(),
-        hotelApi.getOrders(),
-        hotelApi.getComplaints(),
-        hotelApi.getFeedbacks(),
-        hotelApi.getChannels(),
+      const authed = get().isAuthenticated;
+      const [apiPublicAvailability, apiSettings, apiStaff] = await Promise.all([
+        hotelApi.getPublicAvailability().catch(() => null),
         hotelApi.getSettings().catch(() => null),
+        hotelApi.getStaff().catch(() => []),
       ]);
 
       const mergedSettings = apiSettings
@@ -237,7 +264,39 @@ export const useHotelStore = create((set, get) => ({
         }
       }
 
+      if (!authed) {
+        set({
+          publicAvailability: apiPublicAvailability,
+          staff: Array.isArray(apiStaff) ? apiStaff : [],
+          pmsSettings: mergedSettings,
+        });
+        return;
+      }
+
+      const [
+        apiRooms,
+        apiBookings,
+        apiMonthlyAttendance,
+        apiTrips,
+        apiMenu,
+        apiOrders,
+        apiComplaints,
+        apiFeedbacks,
+        apiChannels,
+      ] = await Promise.all([
+        hotelApi.getRooms(),
+        hotelApi.getBookings(),
+        hotelApi.getMonthlyAttendance(),
+        hotelApi.getDriverTrips(),
+        hotelApi.getMenuItems(),
+        hotelApi.getOrders(),
+        hotelApi.getComplaints(),
+        hotelApi.getFeedbacks(),
+        hotelApi.getChannels(),
+      ]);
+
       set({
+        publicAvailability: apiPublicAvailability,
         rooms: Array.isArray(apiRooms) ? apiRooms : [],
         bookings: Array.isArray(apiBookings) ? apiBookings : [],
         staff: Array.isArray(apiStaff) ? apiStaff : [],
@@ -301,6 +360,7 @@ export const useHotelStore = create((set, get) => ({
       isAuthenticated: true,
       activeTab: targetTab,
     });
+    get().hydrateFromBackend();
     try {
       const targetPath = targetTab === 'landing' ? '/' : `/${targetTab}`;
       if (window.location.pathname !== targetPath) {
@@ -579,6 +639,7 @@ export const useHotelStore = create((set, get) => ({
       'Booking.com': 'BOOKING',
     };
     const channel = channelMap[payload.sourceLabel] || 'DIRECT';
+    const targetStatus = payload.status || 'Checked-In';
     const localBooking = {
       id: `${channel === 'DIRECT' ? 'WLK' : channel}-${randomNum}`,
       guestName: payload.guestName,
@@ -599,7 +660,7 @@ export const useHotelStore = create((set, get) => ({
       concession: payload.concession || 0,
       amount: payload.amount,
       paymentStatus: payload.paymentStatus,
-      status: 'Checked-In',
+      status: targetStatus,
       notes:
         payload.notes || `Created via Front Desk (${payload.sourceLabel})`,
     };
@@ -617,15 +678,20 @@ export const useHotelStore = create((set, get) => ({
         r.number === payload.roomNumber
           ? {
               ...r,
-              status: 'Occupied',
-              housekeepingNote: `Occupied by ${payload.guestName}`,
+              status: targetStatus === 'Confirmed' ? 'Reserved' : 'Occupied',
+              housekeepingNote:
+                targetStatus === 'Confirmed'
+                  ? `Reserved for ${payload.guestName}`
+                  : `Occupied by ${payload.guestName}`,
             }
           : r
       ),
       preselectedRoomForBooking: '',
     }));
     toast.success(
-      `Walk-in confirmed! Room ${payload.roomNumber} is now Occupied by ${payload.guestName}.`
+      targetStatus === 'Confirmed'
+        ? `Reservation confirmed! Room ${payload.roomNumber} is Reserved for ${payload.guestName}.`
+        : `Walk-in confirmed! Room ${payload.roomNumber} is now Occupied by ${payload.guestName}.`
     );
   },
 
@@ -785,6 +851,9 @@ export const useHotelStore = create((set, get) => ({
       // Keep local fallback
     }
     const { monthlyRecord, ...memberOnly } = created;
+    if (payload?.password) {
+      rememberTestPassword(memberOnly.id, memberOnly.email, payload.password);
+    }
     const dateStr = memberOnly.attendanceDate || '2026-12-04';
     const month = dateStr.slice(0, 7);
     const day = dateStr.slice(8, 10);
@@ -1093,6 +1162,10 @@ export const useHotelStore = create((set, get) => ({
     set((state) => ({
       staff: state.staff.map((s) => (s.id === id ? { ...s, ...patch } : s)),
     }));
+    if (patch?.password) {
+      const targetUser = get().staff.find((s) => s.id === id);
+      rememberTestPassword(id, patch.email || targetUser?.email, patch.password);
+    }
     try {
       const updated = await hotelApi.updateStaff(id, patch);
       set((state) => ({
@@ -1187,5 +1260,139 @@ export const useHotelStore = create((set, get) => ({
       // Keep optimistic update
     }
     toast.success(`Feedback ${id} updated.`);
+  },
+
+  deleteRoom: async (number) => {
+    const { bookings, diningOrders } = get();
+    const hasBooking = bookings.some((b) => b.roomNumber === number);
+    const hasOrder = diningOrders.some((o) => o.roomNumber === number);
+    if (hasBooking || hasOrder) {
+      toast.error(
+        `Cannot delete Room ${number}: it has existing bookings or cafeteria orders.`
+      );
+      return false;
+    }
+    try {
+      await hotelApi.deleteRoom(number);
+      set((state) => ({
+        rooms: state.rooms.filter((r) => r.number !== number),
+      }));
+      toast.success(`Room ${number} deleted.`);
+      return true;
+    } catch (err) {
+      toast.error(err?.message || `Failed to delete Room ${number}.`);
+      return false;
+    }
+  },
+
+  deleteBooking: async (id) => {
+    const { bookings, driverTrips, diningOrders } = get();
+    const existing = bookings.find((b) => b.id === id);
+    const hasLinkedTrip = driverTrips.some((t) => t.bookingId === id);
+    const hasLinkedOrder = diningOrders.some((o) => o.bookingId === id);
+    if (
+      existing?.hasDriver ||
+      existing?.hasCanteen ||
+      hasLinkedTrip ||
+      hasLinkedOrder
+    ) {
+      toast.error(
+        `Cannot delete Booking #${id}: it has linked driver trips or cafeteria orders. Delete them first.`
+      );
+      return false;
+    }
+    try {
+      await hotelApi.deleteBooking(id);
+    } catch (err) {
+      if (!/failed to fetch|networkerror/i.test(err?.message || '')) {
+        toast.error(err?.message || 'Failed to delete booking.');
+        return false;
+      }
+    }
+    set((state) => {
+      const nextBookings = state.bookings.filter((b) => b.id !== id);
+      const stillActive =
+        existing &&
+        nextBookings.some(
+          (b) =>
+            b.roomNumber === existing.roomNumber &&
+            (b.status === 'Checked-In' || b.status === 'Confirmed')
+        );
+      return {
+        bookings: nextBookings,
+        rooms:
+          existing && !stillActive
+            ? state.rooms.map((r) =>
+                r.number === existing.roomNumber
+                  ? {
+                      ...r,
+                      status: 'Available',
+                      housekeepingNote: 'Released after booking deletion',
+                    }
+                  : r
+              )
+            : state.rooms,
+      };
+    });
+    toast.success(`Booking #${id} deleted.`);
+    return true;
+  },
+
+  deleteStaff: async (id) => {
+    try {
+      await hotelApi.deleteStaff(id);
+    } catch (err) {
+      if (!/failed to fetch|networkerror/i.test(err?.message || '')) {
+        toast.error(err?.message || 'Cannot delete this user.');
+        return false;
+      }
+    }
+    set((state) => ({
+      staff: state.staff.filter((s) => s.id !== id),
+      monthlyAttendance: state.monthlyAttendance.filter(
+        (m) => m.staffId !== id
+      ),
+    }));
+    toast.success('User deleted.');
+    return true;
+  },
+
+  deleteDriverTrip: async (id) => {
+    try {
+      await hotelApi.deleteDriverTrip(id);
+    } catch {
+      // Keep optimistic delete when offline
+    }
+    set((state) => ({
+      driverTrips: state.driverTrips.filter((t) => t.id !== id),
+    }));
+    toast.success('Driver dispatch deleted.');
+    return true;
+  },
+
+  deleteMenuItem: async (id) => {
+    try {
+      await hotelApi.deleteMenuItem(id);
+    } catch {
+      // Keep optimistic delete when offline
+    }
+    set((state) => ({
+      menuItems: state.menuItems.filter((m) => m.id !== id),
+    }));
+    toast.success('Menu item deleted.');
+    return true;
+  },
+
+  deleteDiningOrder: async (id) => {
+    try {
+      await hotelApi.deleteOrder(id);
+    } catch {
+      // Keep optimistic delete when offline
+    }
+    set((state) => ({
+      diningOrders: state.diningOrders.filter((o) => o.id !== id),
+    }));
+    toast.success('Cafeteria order deleted.');
+    return true;
   },
 }));

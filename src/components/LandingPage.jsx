@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Sparkles,
   LogIn,
+  LayoutDashboard,
   Menu,
   X,
   Building2,
@@ -40,12 +41,11 @@ const LUXURY_SERIF = "font-['Cormorant_Garamond',Georgia,serif]";
 
 const NAV_ITEMS = [
   { label: 'Home', href: '#home' },
-  { label: 'About Us', href: '#about' },
   { label: 'Services', href: '#services' },
-  { label: 'Suites', href: '#gallery' },
-  { label: 'Dinning', href: '#services' },
-  { label: 'Parties', href: '#services' },
-  { label: 'Blog', href: '#story' },
+  { label: 'Gallery', href: '#gallery' },
+  { label: 'About Us', href: '#about' },
+  { label: 'Our Story', href: '#story' },
+  { label: 'Aerial Tour', href: '#aerial-tour' },
   { label: 'Contact Us', href: '#contact' },
 ];
 
@@ -189,6 +189,8 @@ function Reveal({ children, className = '', delay = 0 }) {
 export default function LandingPage({
   pmsSettings,
   rooms = [],
+  publicAvailability = null,
+  isAuthenticated = false,
   onGoLogin,
   onNavigateLegal,
 }) {
@@ -236,12 +238,12 @@ export default function LandingPage({
 
   return (
     <div className="min-h-screen bg-[#faf9f6] text-stone-900 dark:bg-stone-950 dark:text-stone-100 antialiased selection:bg-[#c8a45d]/30">
-      {/* Transparent-to-Glass Luxury Header */}
+      {/* Rich Obsidian-Gold Luxury Header */}
       <header
-        className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
+        className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 border-b backdrop-blur-xl ${
           scrolled
-            ? 'border-b border-stone-200/80 bg-[#faf9f6]/92 text-stone-900 shadow-sm backdrop-blur-xl dark:border-stone-800/80 dark:bg-stone-950/92 dark:text-stone-100'
-            : 'border-b border-white/10 bg-stone-950/35 text-white backdrop-blur-md'
+            ? 'border-[#c8a45d]/25 bg-stone-950/95 text-white shadow-lg'
+            : 'border-white/10 bg-stone-950/80 text-white'
         }`}
       >
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -259,16 +261,12 @@ export default function LandingPage({
             </div>
           </a>
 
-          <nav className="hidden xl:flex items-center gap-7">
+          <nav className="hidden lg:flex items-center gap-6 xl:gap-7">
             {NAV_ITEMS.map((item) => (
               <a
                 key={item.label}
                 href={item.href}
-                className={`text-[13px] font-medium tracking-wide transition-colors ${
-                  scrolled
-                    ? 'text-stone-600 hover:text-stone-950 dark:text-stone-300 dark:hover:text-white'
-                    : 'text-stone-200 hover:text-[#e0c27d]'
-                }`}
+                className="text-[13px] font-medium tracking-wide text-stone-200 transition-colors hover:text-[#e0c27d]"
               >
                 {item.label}
               </a>
@@ -276,25 +274,24 @@ export default function LandingPage({
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <ModeToggle
-              className={
-                scrolled
-                  ? 'border-stone-300 bg-transparent text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-900'
-                  : 'border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white'
-              }
-            />
+            <ModeToggle className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white" />
             <Button
               variant="outline"
               size="sm"
               onClick={onGoLogin}
-              className={`hidden sm:inline-flex gap-1.5 bg-transparent ${
-                scrolled
-                  ? 'border-stone-300 text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-900'
-                  : 'border-white/30 text-white hover:bg-white/15 hover:text-white'
-              }`}
+              className="hidden sm:inline-flex gap-1.5 border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
             >
-              <LogIn className="h-3.5 w-3.5" />
-              Portal Login
+              {isAuthenticated ? (
+                <>
+                  <LayoutDashboard className="h-3.5 w-3.5" />
+                  Dashboard
+                </>
+              ) : (
+                <>
+                  <LogIn className="h-3.5 w-3.5" />
+                  Login
+                </>
+              )}
             </Button>
             <Button
               size="sm"
@@ -306,7 +303,7 @@ export default function LandingPage({
             <Button
               variant="ghost"
               size="icon"
-              className="xl:hidden"
+              className="lg:hidden"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle Menu"
             >
@@ -316,7 +313,7 @@ export default function LandingPage({
         </div>
 
         {mobileMenuOpen && (
-          <div className="xl:hidden border-t border-stone-200 bg-[#faf9f6] px-6 py-5 space-y-3 text-stone-900 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100">
+          <div className="lg:hidden border-t border-stone-200 bg-[#faf9f6] px-6 py-5 space-y-3 text-stone-900 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100">
             <div className="grid grid-cols-2 gap-3">
               {NAV_ITEMS.map((item) => (
                 <a
@@ -330,9 +327,26 @@ export default function LandingPage({
               ))}
             </div>
             <div className="pt-3 border-t border-stone-200 dark:border-stone-800 flex gap-2">
-              <Button variant="outline" size="sm" className="flex-1" onClick={onGoLogin}>
-                <LogIn className="h-3.5 w-3.5 mr-1.5" />
-                Portal Login
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-1 gap-1.5"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onGoLogin();
+                }}
+              >
+                {isAuthenticated ? (
+                  <>
+                    <LayoutDashboard className="h-3.5 w-3.5" />
+                    Dashboard
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="h-3.5 w-3.5" />
+                    Login
+                  </>
+                )}
               </Button>
               <Button
                 size="sm"
@@ -349,126 +363,187 @@ export default function LandingPage({
         )}
       </header>
 
-      {/* Full-Viewport Cinematic Drone Hero */}
+      {/* Full-Viewport Luxury Hero */}
       <section
         id="home"
         className="relative min-h-[92vh] flex flex-col justify-end overflow-hidden bg-stone-950 text-white pt-28 pb-12 sm:pb-16"
       >
         <div className="absolute inset-0">
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            poster="/images/hero-poster.webp"
-            className="h-full w-full object-cover scale-[1.03] opacity-65"
-          >
-            <source src="/images/hero-drone.mp4" type="video/mp4" />
-          </video>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(12,10,9,0.25),rgba(12,10,9,0.85))]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/35 to-stone-950/60" />
+          <img
+            src="/images/hero-poster.webp"
+            alt={hotelName}
+            className="h-full w-full object-cover scale-[1.02]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-stone-950/70 via-stone-950/15 to-stone-950/30" />
         </div>
 
         <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl">
-            <div className="mb-5 inline-flex items-center gap-3 rounded-full border border-[#c8a45d]/40 bg-stone-950/55 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.26em] text-[#e0c27d] backdrop-blur-md">
-              <span>Patna&apos;s Pride</span>
-              <span className="h-1 w-1 rounded-full bg-[#c8a45d]" />
-              <span>World&apos;s Comfort</span>
-            </div>
+          <div className="grid gap-8 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-7 rounded-2xl border border-white/15 bg-stone-950/60 p-6 backdrop-blur-md shadow-2xl sm:p-8">
+              <div className="mb-4 inline-flex items-center gap-3 rounded-full border border-[#c8a45d]/45 bg-stone-950/60 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.26em] text-[#e0c27d]">
+                <span>Patna&apos;s Pride</span>
+                <span className="h-1 w-1 rounded-full bg-[#c8a45d]" />
+                <span>World&apos;s Comfort</span>
+              </div>
 
-            <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-6xl lg:text-[4.25rem] lg:leading-[1.04]">
-              Experience the Dream of{' '}
-              <span
-                className={`${LUXURY_SERIF} italic font-semibold text-[#e0c27d] block sm:inline`}
-              >
-                Luxury, Comfort &amp; Peace
-              </span>
-            </h1>
-
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-stone-200/90 sm:text-lg">
-              Welcome to {hotelName} — refined hospitality in Patna offering serene suites, elevated dining, grand celebration halls, and effortless connectivity.
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Button
-                size="lg"
-                onClick={() => setEnquiryOpen(true)}
-                className="h-12 bg-[#c8a45d] px-8 text-stone-950 font-semibold hover:bg-[#d5b36d] gap-2 shadow-lg shadow-[#c8a45d]/20 transition-all hover:scale-[1.02]"
-              >
-                Book Your Stay
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-              <a href="#gallery">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="h-12 border-white/30 bg-white/10 px-7 text-white backdrop-blur-md hover:bg-white/20 hover:text-white"
+              <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-[3.75rem] lg:leading-[1.06]">
+                Experience the Dream of{' '}
+                <span
+                  className={`${LUXURY_SERIF} italic font-semibold text-[#e0c27d] block sm:inline`}
                 >
-                  Explore Experiences
-                </Button>
-              </a>
-            </div>
-          </div>
+                  Luxury, Comfort &amp; Peace
+                </span>
+              </h1>
 
-          {/* Floating Glassmorphic Reservation Bar */}
-          <div className="mt-12 rounded-2xl border border-white/15 bg-stone-950/75 p-4 shadow-2xl backdrop-blur-2xl sm:p-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
-              <div className="space-y-1.5">
-                <Label className="text-[11px] uppercase tracking-wider text-stone-300 flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-[#c8a45d]" />
-                  Check-in
-                </Label>
-                <Input
-                  type="date"
-                  value={enquiryForm.checkIn}
-                  onChange={(e) => setEnquiryForm((f) => ({ ...f, checkIn: e.target.value }))}
-                  className="h-10 border-white/15 bg-white/5 text-white [color-scheme:dark]"
-                />
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-stone-100 sm:text-lg">
+                Welcome to {hotelName} — refined hospitality in Patna offering serene suites, elevated dining, grand celebration halls, and effortless connectivity.
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-4">
+                <a href="#gallery">
+                  <Button
+                    size="lg"
+                    className="h-12 bg-[#c8a45d] px-8 text-stone-950 font-semibold hover:bg-[#d5b36d] gap-2 shadow-lg shadow-[#c8a45d]/20 transition-all hover:scale-[1.02]"
+                  >
+                    Explore Experiences
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </a>
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-[11px] uppercase tracking-wider text-stone-300 flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-[#c8a45d]" />
-                  Check-out
-                </Label>
-                <Input
-                  type="date"
-                  value={enquiryForm.checkOut}
-                  onChange={(e) => setEnquiryForm((f) => ({ ...f, checkOut: e.target.value }))}
-                  className="h-10 border-white/15 bg-white/5 text-white [color-scheme:dark]"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[11px] uppercase tracking-wider text-stone-300 flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5 text-[#c8a45d]" />
-                  Guests
-                </Label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={enquiryForm.guests}
-                  onChange={(e) => setEnquiryForm((f) => ({ ...f, guests: e.target.value }))}
-                  className="h-10 border-white/15 bg-white/5 text-white"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[11px] uppercase tracking-wider text-stone-300">
-                  Live Suites
-                </Label>
-                <div className="flex h-10 items-center justify-between rounded-md border border-white/15 bg-white/5 px-3 text-sm text-stone-100">
-                  <span>Status</span>
-                  <span className="font-semibold text-[#e0c27d]">
-                    {rooms.length > 0 ? `${rooms.length} Rooms Ready` : 'Open for Stay'}
-                  </span>
-                </div>
-              </div>
-              <Button
-                onClick={() => setEnquiryOpen(true)}
-                className="h-10 w-full bg-[#c8a45d] font-semibold text-stone-950 hover:bg-[#d5b36d]"
-              >
-                Check Availability
-              </Button>
+            </div>
+
+            {/* Right Side: Verified Live Room Availability Summary */}
+            <div className="lg:col-span-5 rounded-2xl border border-[#c8a45d]/35 bg-stone-950/75 p-5 shadow-2xl backdrop-blur-xl sm:p-6">
+              {(() => {
+                const guestRooms = rooms.filter(
+                  (r) => String(r.type || '').toLowerCase() !== 'hall'
+                );
+                const totalRooms =
+                  publicAvailability?.totalRooms ?? guestRooms.length;
+                const availableRooms =
+                  publicAvailability?.availableRooms ??
+                  guestRooms.filter((r) => r.status === 'Available').length;
+                const occupiedRooms =
+                  publicAvailability?.occupiedRooms ??
+                  guestRooms.filter((r) => r.status === 'Occupied').length;
+                const reservedRooms =
+                  publicAvailability?.reservedRooms ??
+                  guestRooms.filter((r) => r.status === 'Reserved').length;
+
+                const categories =
+                  publicAvailability?.categories?.length > 0
+                    ? publicAvailability.categories
+                    : Array.from(
+                        rooms.reduce((map, r) => {
+                          const key = r.type || 'Room';
+                          if (!map.has(key)) {
+                            map.set(key, {
+                              type: key,
+                              isHall: key.toLowerCase() === 'hall',
+                              total: 0,
+                              available: 0,
+                              minPrice: Number(r.pricePerNight) || 0,
+                            });
+                          }
+                          const item = map.get(key);
+                          item.total += 1;
+                          if (r.status === 'Available') item.available += 1;
+                          return map;
+                        }, new Map()).values()
+                      );
+
+                return (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#e0c27d]">
+                          Live Room Status
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-stone-400">
+                        Verified Real-Time
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2.5 text-center">
+                      <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3">
+                        <div className="text-2xl font-bold text-emerald-300">
+                          {availableRooms}
+                        </div>
+                        <div className="text-[11px] text-stone-300 mt-0.5">
+                          Available
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+                        <div className="text-2xl font-bold text-white">
+                          {totalRooms}
+                        </div>
+                        <div className="text-[11px] text-stone-300 mt-0.5">
+                          Total Rooms
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3">
+                        <div className="text-2xl font-bold text-amber-300">
+                          {occupiedRooms + reservedRooms}
+                        </div>
+                        <div className="text-[11px] text-stone-300 mt-0.5">
+                          Occupied
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="text-[11px] uppercase tracking-wider text-stone-400">
+                        Category Breakdown
+                      </div>
+                      {categories.length === 0 ? (
+                        <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-stone-300">
+                          Suites &amp; Banquet spaces open for enquiries.
+                        </div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {categories.map((cat) => (
+                            <div
+                              key={cat.type}
+                              className="flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs"
+                            >
+                              <div>
+                                <span className="font-semibold text-white">
+                                  {cat.type}
+                                </span>
+                                {cat.minPrice > 0 && (
+                                  <span className="ml-2 text-[11px] text-stone-400">
+                                    ₹{cat.minPrice.toLocaleString('en-IN')}
+                                    {cat.isHall ? '/event' : '/night'}
+                                  </span>
+                                )}
+                              </div>
+                              <span
+                                className={`font-semibold ${
+                                  cat.available > 0
+                                    ? 'text-emerald-300'
+                                    : 'text-rose-300'
+                                }`}
+                              >
+                                {cat.available} / {cat.total} Free
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-white/10 pt-3 text-[11px] text-stone-300">
+                      <span>Check-in: 12:00 PM</span>
+                      <span>•</span>
+                      <span>Check-out: 11:00 AM</span>
+                      <span>•</span>
+                      <span className="text-[#e0c27d]">24/7 Desk</span>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
@@ -855,6 +930,42 @@ export default function LandingPage({
         </Reveal>
       </section>
 
+      {/* Aerial Property Tour Video Showcase */}
+      <section
+        id="aerial-tour"
+        className="border-t border-stone-200/80 bg-stone-100/70 py-20 dark:border-stone-800/80 dark:bg-stone-900/40"
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <div className="text-center max-w-2xl mx-auto mb-10">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#9b7a37] dark:text-[#d5b36d]">
+                Aerial Tour
+              </p>
+              <h2
+                className={`${LUXURY_SERIF} mt-2 text-4xl font-semibold tracking-tight text-stone-900 dark:text-stone-50 sm:text-5xl`}
+              >
+                Explore {hotelName} From Above
+              </h2>
+              <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">
+                Take a quick aerial look at our property surroundings, easy road connectivity, and welcoming campus in Patna.
+              </p>
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-stone-200 bg-stone-950 shadow-2xl dark:border-stone-800">
+              <video
+                controls
+                muted
+                loop
+                playsInline
+                poster="/images/about-exterior.webp"
+                className="aspect-video w-full object-cover"
+              >
+                <source src="/images/hero-drone.mp4" type="video/mp4" />
+              </video>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
       {/* Our Moto Editorial Band */}
       <section className="relative overflow-hidden bg-stone-950 text-white py-24 lg:py-28">
         <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,#c8a45d_0%,transparent_65%)]" />
@@ -1053,15 +1164,7 @@ export default function LandingPage({
                 onClick={() => setEnquiryOpen(true)}
                 className="bg-[#c8a45d] text-stone-950 font-semibold hover:bg-[#d5b36d] gap-2"
               >
-                Book Your Stay <ArrowRight className="h-4 w-4" />
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={onGoLogin}
-                className="border-white/25 bg-white/5 text-white hover:bg-white/15 hover:text-white"
-              >
-                Staff / Admin Portal
+                Enquiry Now <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -1223,15 +1326,6 @@ export default function LandingPage({
                 </>
               )}
             </div>
-            <div>
-              <button
-                type="button"
-                onClick={onGoLogin}
-                className="text-stone-400 hover:text-white underline-offset-4 hover:underline"
-              >
-                Staff &amp; Admin Portal
-              </button>
-            </div>
           </div>
         </div>
       </footer>
@@ -1294,13 +1388,13 @@ export default function LandingPage({
         </div>
       )}
 
-      {/* Stay / Event Enquiry Dialog */}
+      {/* Normal Enquiry Dialog */}
       <Dialog open={enquiryOpen} onOpenChange={setEnquiryOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Enquire / Book Your Stay</DialogTitle>
+            <DialogTitle>Enquire Now</DialogTitle>
             <DialogDescription>
-              Share your stay or event details and our front desk at {hotelName} will reach out shortly.
+              Have a question about rooms, events, dining, or tariffs? Send us an enquiry and our team at {hotelName} will get back to you.
             </DialogDescription>
           </DialogHeader>
           {enquirySubmitted ? (
@@ -1313,19 +1407,19 @@ export default function LandingPage({
             </div>
           ) : (
             <form onSubmit={handleEnquirySubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5 col-span-2">
-                  <Label htmlFor="enq-name">Guest Name</Label>
-                  <Input
-                    id="enq-name"
-                    required
-                    placeholder="Enter your full name"
-                    value={enquiryForm.name}
-                    onChange={(e) => setEnquiryForm((f) => ({ ...f, name: e.target.value }))}
-                  />
-                </div>
-                <div className="space-y-1.5 col-span-2">
-                  <Label htmlFor="enq-phone">Phone Number</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="enq-name">Full Name *</Label>
+                <Input
+                  id="enq-name"
+                  required
+                  placeholder="Enter your full name"
+                  value={enquiryForm.name}
+                  onChange={(e) => setEnquiryForm((f) => ({ ...f, name: e.target.value }))}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="enq-phone">Phone Number *</Label>
                   <Input
                     id="enq-phone"
                     required
@@ -1335,47 +1429,31 @@ export default function LandingPage({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="enq-checkin">Check-in</Label>
-                  <Input
-                    id="enq-checkin"
-                    type="date"
-                    value={enquiryForm.checkIn}
-                    onChange={(e) => setEnquiryForm((f) => ({ ...f, checkIn: e.target.value }))}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="enq-checkout">Check-out</Label>
-                  <Input
-                    id="enq-checkout"
-                    type="date"
-                    value={enquiryForm.checkOut}
-                    onChange={(e) => setEnquiryForm((f) => ({ ...f, checkOut: e.target.value }))}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="enq-guests">Guests</Label>
-                  <Input
-                    id="enq-guests"
-                    type="number"
-                    min={1}
-                    value={enquiryForm.guests}
-                    onChange={(e) => setEnquiryForm((f) => ({ ...f, guests: e.target.value }))}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="enq-type">Requirement</Label>
+                  <Label htmlFor="enq-type">Enquiry Type</Label>
                   <Input
                     id="enq-type"
+                    placeholder="Room / Event / Dining"
                     value={enquiryForm.enquiryType}
                     onChange={(e) => setEnquiryForm((f) => ({ ...f, enquiryType: e.target.value }))}
                   />
                 </div>
               </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="enq-notes">Message / Details</Label>
+                <textarea
+                  id="enq-notes"
+                  rows={3}
+                  placeholder="Write your enquiry or requirements..."
+                  value={enquiryForm.notes}
+                  onChange={(e) => setEnquiryForm((f) => ({ ...f, notes: e.target.value }))}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                />
+              </div>
               <Button
                 type="submit"
                 className="w-full bg-stone-900 text-stone-50 hover:bg-stone-800 dark:bg-[#c8a45d] dark:text-stone-950"
               >
-                Submit Enquiry
+                Send Enquiry
               </Button>
             </form>
           )}

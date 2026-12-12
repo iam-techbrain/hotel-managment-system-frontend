@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Calendar,
+  Clock,
   LogOut,
-  Plus,
   User,
   Settings,
   Sun,
@@ -15,7 +15,6 @@ import { useTheme } from 'next-themes';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -48,15 +47,37 @@ export default function Header({
   onOpenProfile,
   onOpenSettings,
   onLogout,
+  canCreateBooking = true,
 }) {
   const { theme, setTheme } = useTheme();
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formattedDate = now.toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const formattedTime = now.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  });
   const sectionLabels = {
     dashboard: 'Dashboard',
     rooms: 'Rooms List',
     bookings: 'Bookings List',
     analytics: 'Analytics & Reports',
-    drivers: 'Driver Dispatch',
-    dining: 'Cafeteria & Dining',
+    'driver-allocation': 'Driver Allocation',
+    drivers: 'Driver Bookings List',
+    dining: 'Restaurant Orders',
+    'dining-menu': 'Restaurant Menu',
     staff: 'Staff & Attendance',
     complaints: 'Complaints & Issues',
     feedback: 'Guest Feedback',
@@ -90,60 +111,20 @@ export default function Header({
         </div>
       </div>
 
-      {/* Right: Date Filter Tabs + Theme Toggle + Primary Action + Logout */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Tabs
-          value={dateFilter}
-          onValueChange={onChangeDateFilter}
-          className="hidden sm:block"
-        >
-          <TabsList className="h-9">
-            {DATE_FILTERS.map((filter) => (
-              <TabsTrigger
-                key={filter.id}
-                value={filter.id}
-                className="gap-1.5 text-xs"
-              >
-                {filter.id === 'today' && (
-                  <Calendar className="hidden size-3.5 text-muted-foreground md:inline" />
-                )}
-                {filter.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
-        <Tabs
-          value={dateFilter}
-          onValueChange={onChangeDateFilter}
-          className="sm:hidden"
-        >
-          <TabsList className="h-8">
-            {DATE_FILTERS.map((filter) => (
-              <TabsTrigger
-                key={filter.id}
-                value={filter.id}
-                className="px-2 text-[11px]"
-              >
-                {filter.id === 'today'
-                  ? 'Today'
-                  : filter.id === '7days'
-                    ? '7D'
-                    : 'Month'}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
-        <Button
-          size="sm"
-          onClick={onOpenNewBooking}
-          className="h-9 gap-1.5"
-        >
-          <Plus className="size-4" />
-          <span className="hidden sm:inline">New Walk-in Booking</span>
-          <span className="sm:hidden">New</span>
-        </Button>
+      {/* Right: Live Date & Time + User Menu */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="hidden sm:flex h-9 items-center gap-2.5 rounded-md border bg-muted/40 px-3 text-xs shadow-2xs">
+          <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+            <Calendar className="size-3.5 text-primary" />
+            {formattedDate}
+          </span>
+          <Separator orientation="vertical" className="h-3.5" />
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-foreground tabular-nums">
+            <Clock className="size-3.5 text-primary" />
+            {formattedTime}
+          </span>
+        </div>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

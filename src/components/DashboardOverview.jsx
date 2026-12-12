@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   ArrowUpRight,
+  PartyPopper,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -129,6 +130,8 @@ export default function DashboardOverview({
   onCheckOut,
   onNavigateTab,
   onSelectRoomByNumber,
+  onOpenRoomBooking,
+  onOpenHallBooking,
 }) {
   const periodBookings = useMemo(
     () => filterBookingsByPeriod(bookings, dateFilter),
@@ -194,18 +197,20 @@ export default function DashboardOverview({
     const totalRev = periodBookings.reduce((sum, b) => sum + b.amount, 0);
     const totalCount = periodBookings.length;
 
-    const list =
-      channels.length > 0
-        ? channels
-        : periodBookings.some((b) => b.channel === 'DIRECT')
-          ? [
-              {
-                id: 'DIRECT',
-                label: 'Direct / Walk-in',
-                color: '#059669',
-              },
-            ]
-          : [];
+    const hasDirectBookings = periodBookings.some((b) => b.channel === 'DIRECT');
+    const hasDirectChannel = channels.some((c) => c.id === 'DIRECT');
+    const list = [
+      ...channels,
+      ...(hasDirectBookings && !hasDirectChannel
+        ? [
+            {
+              id: 'DIRECT',
+              label: 'Direct / Walk-in',
+              color: '#059669',
+            },
+          ]
+        : []),
+    ];
 
     return list.map((ch) => {
       const chBookings = periodBookings.filter(
@@ -405,6 +410,43 @@ export default function DashboardOverview({
           </CardFooter>
         </Card>
       </section>
+
+      {/* Quick Booking Actions (Room & Hall) */}
+      {(onOpenRoomBooking || onOpenHallBooking) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-5 py-3.5 shadow-xs">
+          <div>
+            <p className="text-sm font-semibold">Quick Booking</p>
+            <p className="text-xs text-muted-foreground">
+              Create a new guest room walk-in or banquet hall reservation
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {onOpenRoomBooking && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={onOpenRoomBooking}
+                className="gap-1.5"
+              >
+                <BedDouble className="size-4" />
+                <span>Book Room</span>
+              </Button>
+            )}
+            {onOpenHallBooking && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenHallBooking()}
+                className="gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:text-primary"
+              >
+                <PartyPopper className="size-4" />
+                <span>Book Hall</span>
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* 2. OTA Channel Breakdown Section */}
       <Card>
@@ -607,7 +649,7 @@ export default function DashboardOverview({
                       </button>
                       <Separator orientation="vertical" className="h-3" />
                       <span className="whitespace-nowrap">
-                        {booking.nights}N (out {formatShortDate(booking.checkOut)})
+                        {booking.nights}N • In: {booking.checkInTime || '12:00 PM'} (out {formatShortDate(booking.checkOut)})
                       </span>
                       <PaymentStatusBadge status={booking.paymentStatus} />
                     </div>
@@ -688,6 +730,9 @@ export default function DashboardOverview({
                       <Separator orientation="vertical" className="h-3" />
                       <span className="font-semibold text-foreground whitespace-nowrap">
                         {formatINR(booking.amount)}
+                      </span>
+                      <span className="whitespace-nowrap">
+                        Out: {booking.checkOutTime || '11:00 AM'}
                       </span>
                       <PaymentStatusBadge status={booking.paymentStatus} />
                     </div>

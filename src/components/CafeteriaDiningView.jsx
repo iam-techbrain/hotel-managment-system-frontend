@@ -10,6 +10,7 @@ import {
   ChefHat,
   BedDouble,
   Pencil,
+  Trash2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -73,8 +74,12 @@ export default function CafeteriaDiningView({
   onUpdateOrderStatus,
   onEditMenuItem,
   onEditOrder,
+  onDeleteMenuItem,
+  onDeleteOrder,
+  viewMode = 'all',
 }) {
-  const [subTab, setSubTab] = useState('menu');
+  const [subTab, setSubTab] = useState(viewMode === 'menu' ? 'menu' : 'orders');
+  const activeSubTab = viewMode === 'all' ? subTab : viewMode;
   const [categoryFilter, setCategoryFilter] = useState('All');
 
   // Add menu item modal
@@ -227,14 +232,20 @@ export default function CafeteriaDiningView({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold tracking-tight">
-            Cafeteria &amp; Restaurant Dining
+            {viewMode === 'menu'
+              ? 'Restaurant Menu'
+              : viewMode === 'orders'
+                ? 'Restaurant Orders'
+                : 'Cafeteria & Restaurant Dining'}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Manage restaurant menu items, add dishes &amp; track room/table food orders
+            {viewMode === 'menu'
+              ? 'Manage dishes, prices, and kitchen availability'
+              : 'Track room, table, and hall food orders in real time'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && (
+          {isAdmin && viewMode !== 'orders' && (
             <Button
               size="sm"
               variant="outline"
@@ -245,10 +256,12 @@ export default function CafeteriaDiningView({
               Add Menu Item
             </Button>
           )}
-          <Button size="sm" onClick={handleOpenNewOrder} className="gap-1.5">
-            <Plus className="size-4" />
-            Take Food Order
-          </Button>
+          {viewMode !== 'menu' && (
+            <Button size="sm" onClick={handleOpenNewOrder} className="gap-1.5">
+              <Plus className="size-4" />
+              Take Food Order
+            </Button>
+          )}
         </div>
       </div>
 
@@ -319,15 +332,17 @@ export default function CafeteriaDiningView({
         </Card>
       </div>
 
-      <Tabs value={subTab} onValueChange={setSubTab} className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="menu">
-            Restaurant Menu ({menuItems.length})
-          </TabsTrigger>
-          <TabsTrigger value="orders">
-            Orders Queue ({orders.length})
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={activeSubTab} onValueChange={setSubTab} className="space-y-4">
+        {viewMode === 'all' && (
+          <TabsList>
+            <TabsTrigger value="orders">
+              Orders Queue ({orders.length})
+            </TabsTrigger>
+            <TabsTrigger value="menu">
+              Restaurant Menu ({menuItems.length})
+            </TabsTrigger>
+          </TabsList>
+        )}
 
         <TabsContent value="orders" className="space-y-4">
           <Card>
@@ -440,6 +455,16 @@ export default function CafeteriaDiningView({
                                 Edit
                               </Button>
                             )}
+                            {onDeleteOrder && (
+                              <Button
+                                size="xs"
+                                variant="outline"
+                                onClick={() => onDeleteOrder(ord)}
+                                className="gap-1 border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400"
+                              >
+                                <Trash2 className="size-3" />
+                              </Button>
+                            )}
                             {ord.paymentStatus !== 'Paid' &&
                               ord.status !== 'Cancelled' && (
                                 <Button
@@ -530,6 +555,16 @@ export default function CafeteriaDiningView({
                         >
                           <Pencil className="size-3" />
                           Edit
+                        </Button>
+                      )}
+                      {onDeleteMenuItem && (
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={() => onDeleteMenuItem(item)}
+                          className="gap-1 border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400"
+                        >
+                          <Trash2 className="size-3" />
                         </Button>
                       )}
                       <Button

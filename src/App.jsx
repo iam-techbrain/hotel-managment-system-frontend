@@ -22,9 +22,11 @@ import DataFlowView from '@/components/DataFlowView';
 import UsersManagementView from '@/components/UsersManagementView';
 import SettingsView from '@/components/SettingsView';
 import LegalPageView from '@/components/LegalPageView';
-import NewBookingModal from '@/components/NewBookingModal';
+import RoomBookingModal from '@/components/RoomBookingModal';
+import HallBookingModal from '@/components/HallBookingModal';
 import RoomInvoiceModal from '@/components/RoomInvoiceModal';
 import AdminEditDialog from '@/components/AdminEditDialog';
+import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
 import Footer from '@/components/Footer';
 import LoginScreen from '@/components/LoginScreen';
 import LandingPage from '@/components/LandingPage';
@@ -49,6 +51,7 @@ export default function App() {
     bookingModalMode,
     preselectedRoomForBooking,
     invoiceBookingId,
+    publicAvailability,
     rooms,
     customFloors,
     bookings,
@@ -111,9 +114,28 @@ export default function App() {
     updateDiningOrder,
     updateComplaint,
     updateFeedback,
+    deleteRoom,
+    deleteBooking,
+    deleteStaff,
+    deleteDriverTrip,
+    deleteMenuItem,
+    deleteDiningOrder,
   } = useHotelStore();
 
   const [editTarget, setEditTarget] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
+
+  const handleConfirmDelete = async () => {
+    if (!deleteConfirm) return;
+    const { type, item } = deleteConfirm;
+    setDeleteConfirm(null);
+    if (type === 'room') await deleteRoom(item);
+    else if (type === 'booking') await deleteBooking(item.id);
+    else if (type === 'trip') await deleteDriverTrip(item.id);
+    else if (type === 'menu') await deleteMenuItem(item.id);
+    else if (type === 'order') await deleteDiningOrder(item.id);
+    else if (type === 'user') await deleteStaff(item.id);
+  };
 
   const handleSaveAdminEdit = (type, originalItem, payload) => {
     if (type === 'room') updateRoom(originalItem.number, payload);
@@ -127,6 +149,10 @@ export default function App() {
   };
 
   const isAdmin = isAdminUser(currentUser);
+  const roleLower = String(currentUser?.role || '').toLowerCase();
+  const isDriverOnly = !isAdmin && roleLower === 'driver';
+  const isChefOnly = !isAdmin && roleLower === 'chef';
+  const isRestrictedStaff = isDriverOnly || isChefOnly;
   const allowedTabs = useMemo(() => getAllowedTabs(currentUser), [currentUser]);
 
   useEffect(() => {
@@ -139,7 +165,12 @@ export default function App() {
   }, [syncTabFromUrl]);
 
   useEffect(() => {
-    if (isAuthenticated && activeTab === 'login') {
+    if (!isAuthenticated) return;
+    const isLegalOrLanding = activeTab === 'landing';
+    if (
+      activeTab === 'login' ||
+      (!isLegalOrLanding && !allowedTabs.includes(activeTab))
+    ) {
       const nextAllowed = allowedTabs.filter(
         (t) => t !== 'landing' && t !== 'login'
       );
@@ -237,6 +268,8 @@ export default function App() {
         <LandingPage
           pmsSettings={pmsSettings}
           rooms={rooms}
+          publicAvailability={publicAvailability}
+          isAuthenticated={false}
           onGoLogin={() => navigateToTab('login')}
           onNavigateLegal={(tab) => navigateToTab(tab)}
         />
@@ -280,7 +313,14 @@ export default function App() {
       <LandingPage
         pmsSettings={pmsSettings}
         rooms={rooms}
-        onGoLogin={() => navigateToTab('dashboard')}
+        publicAvailability={publicAvailability}
+        isAuthenticated={true}
+        onGoLogin={() => {
+          const nextAllowed = allowedTabs.filter(
+            (t) => t !== 'landing' && t !== 'login'
+          );
+          navigateToTab(nextAllowed[0] || 'dashboard');
+        }}
         onNavigateLegal={(tab) => navigateToTab(tab)}
       />
     );
@@ -322,6 +362,7 @@ export default function App() {
           onOpenProfile={() => setIsProfileOpen(true)}
           onOpenSettings={() => navigateToTab('settings')}
           onLogout={logout}
+          canCreateBooking={!isDriverOnly && !isChefOnly}
         />
 
         <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
@@ -348,7 +389,16 @@ export default function App() {
             </div>
           )}
 
-          {activeTab === 'dashboard' && (
+          {!allowedTabs.includes(activeTab) ? (
+            <div className="rounded-xl border bg-card p-8 text-center shadow-xs">
+              <h2 className="text-lg font-semibold">Access Restricted</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                You do not have permission to view this section. Redirecting...
+              </p>
+            </div>
+          ) : null}
+
+          {allowedTabs.includes(activeTab) && activeTab === 'dashboard' && (
             <DashboardOverview
               rooms={rooms}
               bookings={bookings}
@@ -360,6 +410,20 @@ export default function App() {
               onNavigateTab={navigateToTab}
               onSelectRoomByNumber={(roomNum) =>
                 setSelectedRoomNumber(roomNum)
+              }
+              onOpenRoomBooking={
+                !isDriverOnly && !isChefOnly
+                  ? () => {
+                      setBookingModalMode('room');
+                      setPreselectedRoomForBooking('');
+                      setIsNewBookingOpen(true);
+                    }
+                  : undefined
+              }
+              onOpenHallBooking={
+                !isDriverOnly && !isChefOnly
+                  ? () => openHallBooking()
+                  : undefined
               }
             />
           )}
@@ -375,6 +439,18 @@ export default function App() {
               onAddFloor={isAdmin ? addFloor : undefined}
               onEditRoom={
                 isAdmin ? (room) => setEditTarget({ type: 'room', item: room }) : undefined
+              }
+              onDeleteRoom={
+                isAdmin
+                  ? (roomNum) =>
+                      setDeleteConfirm({
+                        type: 'room',
+                        item: roomNum,
+                        title: `Delete Room ${roomNum}?`,
+                        description:
+                          'Are you sure you want to delete this room? Rooms with bookings or cafeteria orders cannot be deleted.',
+                      })
+                  : undefined
               }
             />
           )}
@@ -396,6 +472,17 @@ export default function App() {
                   ? (booking) => setEditTarget({ type: 'booking', item: booking })
                   : undefined
               }
+              onDeleteBooking={
+                isAdmin
+                  ? (booking) =>
+                      setDeleteConfirm({
+                        type: 'booking',
+                        item: booking,
+                        title: `Delete Booking #${booking.id}?`,
+                        description: `Are you sure you want to delete booking for ${booking.guestName}? Bookings with linked driver trips or cafeteria orders cannot be deleted.`,
+                      })
+                  : undefined
+              }
             />
           )}
 
@@ -409,13 +496,37 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'drivers' && (
+          {activeTab === 'driver-allocation' && (
             <DriverDispatchView
+              viewMode="allocation"
               trips={driverTrips}
               staff={staff}
               rooms={rooms}
               bookings={bookings}
               pmsSettings={pmsSettings}
+              isDriverView={false}
+              onCreateTrip={createDriverTrip}
+              onUpdateTripStatus={updateDriverTripStatus}
+            />
+          )}
+
+          {activeTab === 'drivers' && (
+            <DriverDispatchView
+              viewMode="trips"
+              trips={
+                isDriverOnly
+                  ? driverTrips.filter(
+                      (t) =>
+                        t.driverId === currentUser?.staffId ||
+                        t.driverName === currentUser?.name
+                    )
+                  : driverTrips
+              }
+              staff={staff}
+              rooms={rooms}
+              bookings={bookings}
+              pmsSettings={pmsSettings}
+              isDriverView={isDriverOnly}
               onCreateTrip={createDriverTrip}
               onUpdateTripStatus={updateDriverTripStatus}
               onEditTrip={
@@ -423,11 +534,23 @@ export default function App() {
                   ? (trip) => setEditTarget({ type: 'trip', item: trip })
                   : undefined
               }
+              onDeleteTrip={
+                isAdmin
+                  ? (trip) =>
+                      setDeleteConfirm({
+                        type: 'trip',
+                        item: trip,
+                        title: 'Delete Driver Dispatch?',
+                        description: `Are you sure you want to delete the trip for ${trip.guestName} (Room ${trip.roomNumber})?`,
+                      })
+                  : undefined
+              }
             />
           )}
 
-          {activeTab === 'dining' && (
+          {(activeTab === 'dining' || activeTab === 'dining-menu') && (
             <CafeteriaDiningView
+              viewMode={activeTab === 'dining-menu' ? 'menu' : 'orders'}
               isAdmin={isAdmin}
               menuItems={menuItems}
               orders={diningOrders}
@@ -442,6 +565,29 @@ export default function App() {
                   ? (item) => setEditTarget({ type: 'menu', item })
                   : undefined
               }
+              onDeleteMenuItem={
+                isAdmin
+                  ? (item) =>
+                      setDeleteConfirm({
+                        type: 'menu',
+                        item,
+                        title: `Delete "${item.name}"?`,
+                        description:
+                          'Are you sure you want to remove this item from the cafeteria menu?',
+                      })
+                  : undefined
+              }
+              onDeleteOrder={
+                isAdmin
+                  ? (ord) =>
+                      setDeleteConfirm({
+                        type: 'order',
+                        item: ord,
+                        title: `Delete Cafeteria Order #${ord.id}?`,
+                        description: `Are you sure you want to delete this order for ${ord.guestName}?`,
+                      })
+                  : undefined
+              }
               onEditOrder={
                 isAdmin
                   ? (order) => setEditTarget({ type: 'order', item: order })
@@ -453,7 +599,16 @@ export default function App() {
           {activeTab === 'staff' && (
             <StaffAttendanceView
               isAdmin={isAdmin}
-              staff={staff}
+              readOnly={isRestrictedStaff}
+              staff={
+                isRestrictedStaff
+                  ? staff.filter(
+                      (s) =>
+                        s.id === currentUser?.staffId ||
+                        s.name === currentUser?.name
+                    )
+                  : staff
+              }
               monthlyAttendance={monthlyAttendance}
               onAddStaff={addStaff}
               onUpdateAttendance={updateStaffAttendance}
@@ -467,7 +622,14 @@ export default function App() {
 
           {activeTab === 'complaints' && (
             <ComplaintsView
-              complaints={complaints}
+              readOnly={isRestrictedStaff}
+              complaints={
+                isRestrictedStaff
+                  ? complaints.filter(
+                      (c) => c.assignedTo === currentUser?.name
+                    )
+                  : complaints
+              }
               rooms={rooms}
               bookings={bookings}
               staff={staff}
@@ -486,8 +648,14 @@ export default function App() {
               feedbacks={feedbacks}
               rooms={rooms}
               bookings={bookings}
-              onCreateFeedback={createFeedback}
-              onUpdateFeedbackStatus={updateFeedbackStatus}
+              onCreateFeedback={
+                isAdmin || roleLower === 'front-desk' || roleLower === 'front desk'
+                  ? createFeedback
+                  : undefined
+              }
+              onUpdateFeedbackStatus={
+                isAdmin ? updateFeedbackStatus : undefined
+              }
               onEditFeedback={
                 isAdmin
                   ? (item) => setEditTarget({ type: 'feedback', item })
@@ -516,6 +684,15 @@ export default function App() {
                 users={staff}
                 onAddUser={addStaff}
                 onUpdateUser={updateStaff}
+                onDeleteUser={(u) =>
+                  setDeleteConfirm({
+                    type: 'user',
+                    item: u,
+                    title: `Delete User "${u.name}"?`,
+                    description:
+                      'Are you sure you want to permanently delete this user and their attendance records?',
+                  })
+                }
               />
             ) : (
               <div className="rounded-xl border bg-card p-8 text-center shadow-xs">
@@ -607,19 +784,28 @@ export default function App() {
         onMarkPaid={togglePaymentStatus}
       />
 
-      {/* New Walk-in & Hall Booking Dialog */}
-      <NewBookingModal
-        isOpen={isNewBookingOpen}
+      {/* Dedicated Room Booking Dialog */}
+      <RoomBookingModal
+        isOpen={isNewBookingOpen && bookingModalMode !== 'hall'}
         onClose={() => {
           setIsNewBookingOpen(false);
           setPreselectedRoomForBooking('');
         }}
         availableRooms={availableRooms}
-        hallRooms={hallRooms}
         preselectedRoomNumber={preselectedRoomForBooking}
-        initialMode={bookingModalMode}
         channels={channels}
         onCreateBooking={createWalkInBooking}
+      />
+
+      {/* Dedicated Marriage / Birthday Hall Booking Dialog */}
+      <HallBookingModal
+        isOpen={isNewBookingOpen && bookingModalMode === 'hall'}
+        onClose={() => {
+          setIsNewBookingOpen(false);
+          setPreselectedRoomForBooking('');
+        }}
+        hallRooms={hallRooms}
+        preselectedRoomNumber={preselectedRoomForBooking}
         onCreateHallBooking={createHallBooking}
       />
 
@@ -643,6 +829,15 @@ export default function App() {
         target={editTarget}
         onClose={() => setEditTarget(null)}
         onSave={handleSaveAdminEdit}
+      />
+
+      {/* Shared Centered Delete Confirmation Modal */}
+      <ConfirmDeleteDialog
+        open={Boolean(deleteConfirm)}
+        title={deleteConfirm?.title}
+        description={deleteConfirm?.description}
+        onCancel={() => setDeleteConfirm(null)}
+        onConfirm={handleConfirmDelete}
       />
     </SidebarProvider>
   );
