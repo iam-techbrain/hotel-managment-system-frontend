@@ -304,6 +304,7 @@ export default function App() {
         onLogin={login}
         staffList={staff}
         pmsSettings={pmsSettings}
+        onGoLanding={() => navigateToTab('landing')}
       />
     );
   }

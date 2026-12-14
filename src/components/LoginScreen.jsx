@@ -3,6 +3,7 @@ import {
   Lock,
   Mail,
   ArrowRight,
+  ArrowLeft,
   ShieldCheck,
   MapPin,
   Sparkles,
@@ -36,7 +37,12 @@ const FALLBACK_ADMIN = {
   phone: '+91 74884 63288',
 };
 
-export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
+export default function LoginScreen({
+  onLogin,
+  staffList = [],
+  pmsSettings,
+  onGoLanding,
+}) {
   const usersList = staffList.length > 0 ? staffList : [FALLBACK_ADMIN];
 
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -111,14 +117,9 @@ export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
     <div className="grid min-h-screen w-full lg:grid-cols-2">
       {/* Left Side: Users Dropdown + Password Login Form */}
       <div className="relative flex flex-col justify-between bg-background px-6 py-8 sm:px-12 lg:px-16">
-        {/* Top Bar: Brand + Theme Toggle */}
-        <div className="flex items-center justify-between">
+        {/* Top Bar: Brand + Back to Website + Theme Toggle */}
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <img
-              src="/images/transparent-logo.png"
-              alt={hotelName}
-              className="h-11 w-auto max-w-[130px] object-contain"
-            />
             <div>
               <p className="text-sm font-bold leading-none tracking-tight">
                 {hotelName}
@@ -128,7 +129,21 @@ export default function LoginScreen({ onLogin, staffList = [], pmsSettings }) {
               </p>
             </div>
           </div>
-          <ModeToggle />
+          <div className="flex items-center gap-2">
+            {onGoLanding && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onGoLanding}
+                className="gap-1.5 text-xs"
+              >
+                <ArrowLeft className="size-3.5" />
+                <span>Back to Website</span>
+              </Button>
+            )}
+            <ModeToggle />
+          </div>
         </div>
 
         {/* Center Form Container */}
