@@ -19,6 +19,7 @@ export const VALID_TABS = [
   'dataflow',
   'users',
   'settings',
+  'developer',
   'privacy-policy',
   'terms-and-conditions',
   'disclaimer',
@@ -42,6 +43,13 @@ export function isAdminUser(user) {
   return (
     user?.accountType === 'admin' ||
     /admin|owner/i.test(user?.role || '')
+  );
+}
+
+export function isDeveloperUser(user) {
+  return (
+    user?.accountType === 'developer' ||
+    String(user?.role || '').toLowerCase() === 'developer'
   );
 }
 
@@ -94,7 +102,8 @@ export function getAllowedTabs(user) {
     'disclaimer',
     'refund-policy',
   ];
-  if (isAdminUser(user)) return VALID_TABS;
+  if (isDeveloperUser(user)) return ['developer'];
+  if (isAdminUser(user)) return VALID_TABS.filter((t) => t !== 'developer');
   const role = (user?.role || '').toLowerCase();
   if (role === 'driver') {
     return ['drivers', 'staff', 'complaints', 'feedback', ...legalTabs];
@@ -112,7 +121,9 @@ export function getAllowedTabs(user) {
   ) {
     return ['rooms', 'complaints', 'staff', 'feedback', ...legalTabs];
   }
-  return VALID_TABS.filter((t) => t !== 'settings' && t !== 'users');
+  return VALID_TABS.filter(
+    (t) => t !== 'settings' && t !== 'users' && t !== 'developer'
+  );
 }
 
 const DEFAULT_ADMIN_USER = {
@@ -372,7 +383,45 @@ export const useHotelStore = create((set, get) => ({
     toast.success(`Signed in as ${finalUser.name} (${finalUser.role})`);
   },
 
+  developerLogin: async ({ email, password }) => {
+    try {
+      const res = await hotelApi.developerLogin({ email, password });
+      const devUser = res?.user || {
+        id: 'DEV-01',
+        name: 'Developer Console',
+        email: email || 'dev@hoteldeltadream.in',
+        role: 'developer',
+        accountType: 'developer',
+      };
+      try {
+        sessionStorage.setItem('hotel_pms_user', JSON.stringify(devUser));
+        sessionStorage.setItem('hotel_pms_auth', 'true');
+      } catch {
+        // Ignore storage error
+      }
+      set({
+        currentUser: devUser,
+        isAuthenticated: true,
+        activeTab: 'developer',
+      });
+      try {
+        if (window.location.pathname !== '/developer') {
+          window.history.pushState({}, '', '/developer');
+        }
+      } catch {
+        // Ignore history restriction
+      }
+      toast.success('Signed in to Developer Console');
+      return { ok: true };
+    } catch (err) {
+      const msg = err?.message || 'Invalid developer credentials';
+      toast.error(msg);
+      return { ok: false, error: msg };
+    }
+  },
+
   logout: () => {
+    const wasDev = isDeveloperUser(get().currentUser);
     clearAuthToken();
     try {
       sessionStorage.removeItem('hotel_pms_user');
@@ -380,7 +429,7 @@ export const useHotelStore = create((set, get) => ({
     } catch {
       // Ignore storage error
     }
-    get().navigateToTab('login');
+    get().navigateToTab(wasDev ? 'developer' : 'login');
     set({
       selectedRoomNumber: null,
       isNewBookingOpen: false,

@@ -3,6 +3,7 @@ import { AlertCircle, RefreshCw } from 'lucide-react';
 import {
   useHotelStore,
   isAdminUser,
+  isDeveloperUser,
   getAllowedTabs,
 } from '@/store/useHotelStore';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
@@ -29,6 +30,8 @@ import AdminEditDialog from '@/components/AdminEditDialog';
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
 import Footer from '@/components/Footer';
 import LoginScreen from '@/components/LoginScreen';
+import DeveloperLoginScreen from '@/components/DeveloperLoginScreen';
+import DeveloperConsoleView from '@/components/DeveloperConsoleView';
 import LandingPage from '@/components/LandingPage';
 import {
   ProfileDialog,
@@ -75,6 +78,7 @@ export default function App() {
     syncTabFromUrl,
     hydrateFromBackend,
     login,
+    developerLogin,
     logout,
     saveProfile,
     saveSettings,
@@ -299,6 +303,14 @@ export default function App() {
         </div>
       );
     }
+    if (activeTab === 'developer') {
+      return (
+        <DeveloperLoginScreen
+          onDeveloperLogin={developerLogin}
+          onGoLanding={() => navigateToTab('landing')}
+        />
+      );
+    }
     return (
       <LoginScreen
         onLogin={login}
@@ -307,6 +319,10 @@ export default function App() {
         onGoLanding={() => navigateToTab('landing')}
       />
     );
+  }
+
+  if (isDeveloperUser(currentUser)) {
+    return <DeveloperConsoleView user={currentUser} onLogout={logout} />;
   }
 
   if (activeTab === 'landing') {

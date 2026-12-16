@@ -266,4 +266,37 @@ export const hotelApi = {
     }
     return data;
   },
+
+  developerLogin: async (credentials) => {
+    const data = await request('/developer/login', {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+    });
+    if (data?.token) {
+      setAuthToken(data.token);
+    }
+    return data;
+  },
+
+  getDeveloperOverview: () => request('/developer/overview'),
+  getDeveloperRedis: () => request('/developer/redis'),
+  deleteDeveloperRedisKey: (key) =>
+    request(`/developer/redis/${encodeURIComponent(key)}`, {
+      method: 'DELETE',
+    }),
+  flushDeveloperRedis: () =>
+    request('/developer/redis/flush', {
+      method: 'POST',
+    }),
+  getDeveloperTable: (table) =>
+    request(`/developer/tables/${encodeURIComponent(table)}`),
+  updateDeveloperRow: (table, rowid, payload) =>
+    request(`/developer/tables/${encodeURIComponent(table)}/${rowid}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteDeveloperRow: (table, rowid) =>
+    request(`/developer/tables/${encodeURIComponent(table)}/${rowid}`, {
+      method: 'DELETE',
+    }),
 };
