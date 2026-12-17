@@ -11,6 +11,14 @@ import {
   Activity,
   Server,
   AlertTriangle,
+  Eye,
+  Download,
+  Calendar,
+  Clock,
+  Copy,
+  Check,
+  Table2,
+  ChevronsUpDown,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { hotelApi } from '@/lib/api';
@@ -18,6 +26,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   Card,
   CardContent,
@@ -33,32 +43,295 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarSeparator,
+  SidebarTrigger,
+  useSidebar,
+} from '@/components/ui/sidebar';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import ModeToggle from '@/components/ModeToggle';
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
+import { HOTEL_INFO } from '@/data/mockHotelData';
 
 function formatUptime(sec = 0) {
-  const hrs = Math.floor(sec / 3600);
+  const days = Math.floor(sec / 86400);
+  const hrs = Math.floor((sec % 86400) / 3600);
   const mins = Math.floor((sec % 3600) / 60);
   const rem = sec % 60;
-  return `${hrs}h ${mins}m ${rem}s`;
+  return days > 0 ? `${days}d ${hrs}h ${mins}m` : `${hrs}h ${mins}m ${rem}s`;
 }
 
-export default function DeveloperConsoleView({ user, onLogout }) {
-  const [activeSection, setActiveSection] = useState('overview');
+function formatPossibleTimestamp(colName, val) {
+  if (val === null || val === undefined || val === '') return null;
+  const str = String(val).trim();
+  const isTimeCol = /date|time|created|updated|at$/i.test(colName);
+
+  if (/^\d{4}-\d{2}-\d{2}(T|\s)\d{2}:\d{2}/.test(str)) {
+    const d = new Date(str);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+      });
+    }
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    const d = new Date(`${str}T00:00:00`);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+  }
+  if (isTimeCol && /^\d{10,13}$/.test(str)) {
+    const num = str.length === 10 ? Number(str) * 1000 : Number(str);
+    const d = new Date(num);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+      });
+    }
+  }
+  return null;
+}
+
+function tryPrettyJson(val) {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  if (
+    !(trimmed.startsWith('{') && trimmed.endsWith('}')) &&
+    !(trimmed.startsWith('[') && trimmed.endsWith(']'))
+  ) {
+    return null;
+  }
+  try {
+    return JSON.stringify(JSON.parse(trimmed), null, 2);
+  } catch {
+    return null;
+  }
+}
+
+function DeveloperSidebar({
+  activeView,
+  selectedTable,
+  overview,
+  redisCount,
+  pmsSettings,
+  onSelectOverview,
+  onSelectRedis,
+  onSelectTable,
+}) {
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const closeMobileIfNeeded = () => {
+    if (isMobile) setOpenMobile(false);
+  };
+
+  return (
+    <Sidebar collapsible="icon" variant="sidebar">
+      <SidebarHeader className="border-b border-sidebar-border">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              size="lg"
+              tooltip="Developer Console"
+              onClick={() => {
+                onSelectOverview();
+                closeMobileIfNeeded();
+              }}
+            >
+              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+                <Terminal className="size-4" />
+              </div>
+              <div className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-semibold">Developer Admin</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {pmsSettings?.hotelName || HOTEL_INFO.name}
+                </span>
+              </div>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>System</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={activeView === 'overview'}
+                  tooltip="Dashboard Overview"
+                  onClick={() => {
+                    onSelectOverview();
+                    closeMobileIfNeeded();
+                  }}
+                >
+                  <Activity />
+                  <span>Dashboard Overview</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={activeView === 'redis'}
+                  tooltip="Redis Inspector"
+                  onClick={() => {
+                    onSelectRedis();
+                    closeMobileIfNeeded();
+                  }}
+                  className="pr-8"
+                >
+                  <HardDrive />
+                  <span>Redis Inspector</span>
+                </SidebarMenuButton>
+                <SidebarMenuBadge
+                  className={
+                    activeView === 'redis'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted text-muted-foreground'
+                  }
+                >
+                  {redisCount}
+                </SidebarMenuBadge>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarSeparator />
+
+        <SidebarGroup>
+          <SidebarGroupLabel>
+            Database Tables ({overview?.tables?.length || 0})
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {(overview?.tables || []).map((t) => {
+                const isActive =
+                  activeView === 'database' && selectedTable === t.name;
+                return (
+                  <SidebarMenuItem key={t.name}>
+                    <SidebarMenuButton
+                      isActive={isActive}
+                      tooltip={`${t.name} (${t.count} rows)`}
+                      onClick={() => {
+                        onSelectTable(t.name);
+                        closeMobileIfNeeded();
+                      }}
+                      className="pr-8"
+                    >
+                      <Table2 />
+                      <span className="font-mono text-xs">{t.name}</span>
+                    </SidebarMenuButton>
+                    <SidebarMenuBadge
+                      className={
+                        isActive
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted text-muted-foreground'
+                      }
+                    >
+                      {t.count}
+                    </SidebarMenuBadge>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="border-t border-sidebar-border p-3 group-data-[collapsible=icon]:hidden">
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <span
+              className={`size-2 rounded-full ${
+                overview?.redis?.ready ? 'bg-emerald-500' : 'bg-amber-500'
+              }`}
+            />
+            {overview?.redis?.ready ? 'Redis Connected' : 'Redis Fallback'}
+          </span>
+          <span className="font-mono">dev v1.0</span>
+        </div>
+      </SidebarFooter>
+
+      <SidebarRail />
+    </Sidebar>
+  );
+}
+
+export default function DeveloperConsoleView({ user, pmsSettings, onLogout }) {
+  const [activeView, setActiveView] = useState('overview'); // 'overview' | 'redis' | 'database'
   const [loading, setLoading] = useState(false);
+  const [now, setNow] = useState(() => new Date());
 
   const [overview, setOverview] = useState(null);
   const [redisData, setRedisData] = useState({ ready: false, keys: [] });
   const [redisSearch, setRedisSearch] = useState('');
+  const [inspectRedisItem, setInspectRedisItem] = useState(null);
 
   const [selectedTable, setSelectedTable] = useState('users');
-  const [tableData, setTableData] = useState({ table: 'users', columns: [], rows: [] });
+  const [tableData, setTableData] = useState({
+    table: 'users',
+    totalCount: 0,
+    columns: [],
+    rows: [],
+  });
   const [tableSearch, setTableSearch] = useState('');
 
+  const [inspectRow, setInspectRow] = useState(null);
   const [editRow, setEditRow] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [copiedId, setCopiedId] = useState('');
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const loadOverviewAndRedis = useCallback(async () => {
     setLoading(true);
@@ -90,8 +363,16 @@ export default function DeveloperConsoleView({ user, onLogout }) {
 
   useEffect(() => {
     loadOverviewAndRedis();
+  }, [loadOverviewAndRedis]);
+
+  useEffect(() => {
     loadTable(selectedTable);
-  }, [loadOverviewAndRedis, loadTable, selectedTable]);
+  }, [loadTable, selectedTable]);
+
+  const totalDbRows = useMemo(
+    () => (overview?.tables || []).reduce((sum, t) => sum + (t.count || 0), 0),
+    [overview?.tables]
+  );
 
   const filteredRedisKeys = useMemo(() => {
     const q = redisSearch.trim().toLowerCase();
@@ -110,6 +391,12 @@ export default function DeveloperConsoleView({ user, onLogout }) {
       JSON.stringify(r).toLowerCase().includes(q)
     );
   }, [tableData.rows, tableSearch]);
+
+  const openTable = (tableName) => {
+    setSelectedTable(tableName);
+    setTableSearch('');
+    setActiveView('database');
+  };
 
   const handleOpenEdit = (row) => {
     const copy = { ...row };
@@ -156,182 +443,279 @@ export default function DeveloperConsoleView({ user, onLogout }) {
     }
   };
 
+  const handleExportTableJson = () => {
+    const blob = new Blob([JSON.stringify(filteredRows, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${selectedTable}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${filteredRows.length} rows from ${selectedTable}`);
+  };
+
+  const handleCopyText = (id, text) => {
+    navigator.clipboard?.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(''), 1500);
+  };
+
+  const formattedDate = now.toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const formattedTime = now.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  });
+
+  const breadcrumbLabel =
+    activeView === 'overview'
+      ? 'Overview'
+      : activeView === 'redis'
+        ? 'Redis Inspector'
+        : `Table: ${selectedTable}`;
+
+  const year = pmsSettings?.copyrightYear || String(new Date().getFullYear());
+  const rights = pmsSettings?.copyrightText || 'All rights reserved.';
+  const developedBy = pmsSettings?.developedBy || '';
+  const developedByUrl = pmsSettings?.developedByUrl || '';
+
   return (
-    <div className="min-h-screen bg-background">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-slate-900 text-emerald-400 dark:bg-slate-800">
-              <Terminal className="size-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm font-bold">Developer Console</h1>
-                <Badge variant="outline" className="text-[10px] font-mono">
-                  {user?.email || 'dev@hoteldeltadream.in'}
-                </Badge>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Live Redis Cache &amp; SQLite Database Inspector
-              </p>
+    <SidebarProvider>
+      <DeveloperSidebar
+        activeView={activeView}
+        selectedTable={selectedTable}
+        overview={overview}
+        redisCount={redisData.keys?.length || 0}
+        pmsSettings={pmsSettings}
+        onSelectOverview={() => setActiveView('overview')}
+        onSelectRedis={() => setActiveView('redis')}
+        onSelectTable={openTable}
+      />
+
+      <SidebarInset className="min-h-svh min-w-0">
+        {/* Sticky Shadcn Top Header */}
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 flex-wrap items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 sm:px-6">
+          <div className="flex items-center gap-2">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-1 h-4" />
+            <div className="flex items-center gap-1.5 text-sm">
+              <span className="hidden font-semibold sm:inline">
+                Developer Console
+              </span>
+              <span className="hidden text-muted-foreground sm:inline">/</span>
+              <span className="font-mono text-xs font-semibold text-foreground sm:text-sm">
+                {breadcrumbLabel}
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Badge
-              variant="outline"
-              className={
-                overview?.redis?.ready
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                  : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-              }
-            >
-              Redis: {overview?.redis?.ready ? 'Connected' : 'Fallback'}
-            </Badge>
+          <div className="flex items-center gap-2.5">
+            <div className="hidden h-9 items-center gap-2.5 rounded-md border bg-muted/40 px-3 text-xs shadow-2xs sm:flex">
+              <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
+              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                <Calendar className="size-3.5 text-primary" />
+                {formattedDate}
+              </span>
+              <Separator orientation="vertical" className="h-3.5" />
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-foreground tabular-nums">
+                <Clock className="size-3.5 text-primary" />
+                {formattedTime}
+              </span>
+            </div>
+
             <Button
               size="sm"
               variant="outline"
               disabled={loading}
               onClick={() => {
                 loadOverviewAndRedis();
-                loadTable(selectedTable);
+                if (activeView === 'database') loadTable(selectedTable);
               }}
-              className="gap-1.5 text-xs"
+              className="h-9 gap-1.5 text-xs"
             >
               <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
+              <span className="hidden md:inline">Refresh</span>
             </Button>
+
             <ModeToggle />
-            <Button
-              size="sm"
-              variant="destructive"
-              onClick={onLogout}
-              className="gap-1.5 text-xs"
-            >
-              <LogOut className="size-3.5" />
-              Logout
-            </Button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-2 px-2.5"
+                  aria-label="Developer account menu"
+                >
+                  <Avatar className="size-6 rounded-md">
+                    <AvatarFallback className="rounded-md bg-primary/10 text-[11px] font-semibold text-primary">
+                      DV
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="hidden max-w-[130px] truncate text-xs font-medium md:inline">
+                    {user?.name || 'Developer'}
+                  </span>
+                  <ChevronsUpDown className="size-3.5 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium leading-none">
+                      {user?.name || 'Developer Console'}
+                    </p>
+                    <p className="font-mono text-xs leading-none text-muted-foreground">
+                      {user?.email || 'dev@hoteldeltadream.in'}
+                    </p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={onLogout}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <LogOut className="mr-2 size-4" />
+                  <span>Sign Out</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-        <Tabs value={activeSection} onValueChange={setActiveSection}>
-          <TabsList>
-            <TabsTrigger value="overview" className="gap-1.5 text-xs">
-              <Activity className="size-3.5" />
-              Overview &amp; Tables
-            </TabsTrigger>
-            <TabsTrigger value="redis" className="gap-1.5 text-xs">
-              <HardDrive className="size-3.5" />
-              Redis Cache ({redisData.keys?.length || 0})
-            </TabsTrigger>
-            <TabsTrigger value="database" className="gap-1.5 text-xs">
-              <Database className="size-3.5" />
-              Database Editor
-            </TabsTrigger>
-          </TabsList>
+        {/* Main Content */}
+        <div className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          {/* VIEW 1: OVERVIEW */}
+          {activeView === 'overview' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <Card className="transition-shadow hover:shadow-md">
+                  <CardContent className="p-5">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="font-semibold uppercase tracking-wider">
+                        Server Uptime
+                      </span>
+                      <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <Server className="size-4" />
+                      </div>
+                    </div>
+                    <p className="mt-2 font-mono text-2xl font-bold">
+                      {formatUptime(overview?.server?.uptimeSeconds)}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Node {overview?.server?.nodeVersion || '—'} • {overview?.server?.env}
+                    </p>
+                  </CardContent>
+                </Card>
 
-          {/* Overview Tab */}
-          <TabsContent value="overview" className="mt-4 space-y-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Card className="transition-shadow hover:shadow-md">
+                  <CardContent className="p-5">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="font-semibold uppercase tracking-wider">
+                        Process Memory
+                      </span>
+                      <div className="flex size-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                        <Activity className="size-4" />
+                      </div>
+                    </div>
+                    <p className="mt-2 font-mono text-2xl font-bold">
+                      {overview?.server?.rssMB ?? 0} MB
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Heap Used: {overview?.server?.heapUsedMB ?? 0} MB
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card
+                  className="cursor-pointer transition-shadow hover:shadow-md"
+                  onClick={() => setActiveView('redis')}
+                >
+                  <CardContent className="p-5">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="font-semibold uppercase tracking-wider">
+                        Redis Cache
+                      </span>
+                      <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <HardDrive className="size-4" />
+                      </div>
+                    </div>
+                    <p className="mt-2 font-mono text-2xl font-bold">
+                      {overview?.redis?.dbSize ?? 0} Keys
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {overview?.redis?.ready ? 'Connected' : 'Fallback'} • RAM:{' '}
+                      {overview?.redis?.usedMemory || 'N/A'}
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card className="transition-shadow hover:shadow-md">
+                  <CardContent className="p-5">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="font-semibold uppercase tracking-wider">
+                        SQLite Records
+                      </span>
+                      <div className="flex size-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                        <Database className="size-4" />
+                      </div>
+                    </div>
+                    <p className="mt-2 font-mono text-2xl font-bold">
+                      {totalDbRows}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Across {overview?.tables?.length ?? 0} database tables
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+
               <Card>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Server Uptime</span>
-                    <Server className="size-4 text-primary" />
-                  </div>
-                  <p className="mt-2 font-mono text-lg font-bold">
-                    {formatUptime(overview?.server?.uptimeSeconds)}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Node {overview?.server?.nodeVersion || '—'} • {overview?.server?.env}
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Node Memory</span>
-                    <Activity className="size-4 text-primary" />
-                  </div>
-                  <p className="mt-2 font-mono text-lg font-bold">
-                    {overview?.server?.rssMB ?? 0} MB
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Heap Used: {overview?.server?.heapUsedMB ?? 0} MB
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Redis Keys</span>
-                    <HardDrive className="size-4 text-emerald-500" />
-                  </div>
-                  <p className="mt-2 font-mono text-lg font-bold">
-                    {overview?.redis?.dbSize ?? 0}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Memory: {overview?.redis?.usedMemory || 'N/A'}
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>SQLite Tables</span>
-                    <Database className="size-4 text-indigo-500" />
-                  </div>
-                  <p className="mt-2 font-mono text-lg font-bold">
-                    {overview?.tables?.length ?? 0}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Click any table below to inspect
-                  </p>
+                <CardHeader className="border-b pb-4">
+                  <CardTitle className="text-base">
+                    All Database Tables ({overview?.tables?.length || 0})
+                  </CardTitle>
+                  <CardDescription>
+                    Click any table to inspect every column, date/time stamp, and JSON payload
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 gap-3 pt-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {(overview?.tables || []).map((t) => (
+                    <button
+                      key={t.name}
+                      type="button"
+                      onClick={() => openTable(t.name)}
+                      className="flex items-center justify-between rounded-xl border bg-muted/25 px-4 py-3.5 text-left transition-all hover:border-primary/40 hover:bg-primary/5"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-mono text-xs font-bold">
+                          {t.name}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          Inspect all columns &rarr;
+                        </p>
+                      </div>
+                      <Badge variant="secondary" className="font-mono text-xs">
+                        {t.count}
+                      </Badge>
+                    </button>
+                  ))}
                 </CardContent>
               </Card>
             </div>
+          )}
 
+          {/* VIEW 2: REDIS INSPECTOR */}
+          {activeView === 'redis' && (
             <Card>
-              <CardHeader>
-                <CardTitle className="text-base">SQLite Tables Row Counts</CardTitle>
-                <CardDescription>
-                  Click a table to view, edit, or delete rows directly
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {(overview?.tables || []).map((t) => (
-                  <button
-                    key={t.name}
-                    type="button"
-                    onClick={() => {
-                      setSelectedTable(t.name);
-                      setActiveSection('database');
-                    }}
-                    className="flex items-center justify-between rounded-xl border bg-muted/30 px-4 py-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5"
-                  >
-                    <div>
-                      <p className="font-mono text-xs font-semibold">{t.name}</p>
-                      <p className="text-[11px] text-muted-foreground">Inspect rows</p>
-                    </div>
-                    <Badge variant="secondary" className="font-mono text-xs">
-                      {t.count}
-                    </Badge>
-                  </button>
-                ))}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Redis Cache Tab */}
-          <TabsContent value="redis" className="mt-4 space-y-4">
-            <Card>
-              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b pb-4">
                 <div>
                   <CardTitle className="text-base">Redis Keys &amp; Cache</CardTitle>
                   <CardDescription>
@@ -344,7 +728,7 @@ export default function DeveloperConsoleView({ user, onLogout }) {
                     <Input
                       value={redisSearch}
                       onChange={(e) => setRedisSearch(e.target.value)}
-                      placeholder="Filter keys..."
+                      placeholder="Filter keys or values..."
                       className="h-8 pl-8 text-xs"
                     />
                   </div>
@@ -360,87 +744,113 @@ export default function DeveloperConsoleView({ user, onLogout }) {
                   </Button>
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="pt-4">
                 {!redisData.ready ? (
-                  <p className="py-8 text-center text-xs text-muted-foreground">
+                  <p className="py-10 text-center text-xs text-muted-foreground">
                     Redis is not connected (running in fallback mode).
                   </p>
                 ) : filteredRedisKeys.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-muted-foreground">
+                  <p className="py-10 text-center text-xs text-muted-foreground">
                     No Redis keys found.
                   </p>
                 ) : (
                   <div className="overflow-x-auto rounded-lg border">
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b bg-muted/50 text-[11px] uppercase text-muted-foreground">
-                        <tr>
-                          <th className="px-3 py-2.5">Key</th>
-                          <th className="px-3 py-2.5">Type</th>
-                          <th className="px-3 py-2.5">TTL</th>
-                          <th className="px-3 py-2.5">Value Preview</th>
-                          <th className="px-3 py-2.5 text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
+                    <Table>
+                      <TableHeader className="bg-muted/50">
+                        <TableRow>
+                          <TableHead className="text-[11px] uppercase">Key</TableHead>
+                          <TableHead className="text-[11px] uppercase">Type</TableHead>
+                          <TableHead className="text-[11px] uppercase">TTL</TableHead>
+                          <TableHead className="text-[11px] uppercase">Value Preview</TableHead>
+                          <TableHead className="text-right text-[11px] uppercase">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {filteredRedisKeys.map((item) => (
-                          <tr key={item.key} className="hover:bg-muted/30">
-                            <td className="px-3 py-2 font-mono font-semibold">
+                          <TableRow key={item.key}>
+                            <TableCell className="font-mono text-xs font-semibold">
                               {item.key}
-                            </td>
-                            <td className="px-3 py-2">
+                            </TableCell>
+                            <TableCell>
                               <Badge variant="outline" className="text-[10px]">
                                 {item.type}
                               </Badge>
-                            </td>
-                            <td className="px-3 py-2 font-mono">
+                            </TableCell>
+                            <TableCell className="font-mono text-xs">
                               {item.ttl === -1 ? '∞' : `${item.ttl}s`}
-                            </td>
-                            <td className="max-w-md truncate px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                            </TableCell>
+                            <TableCell className="max-w-md truncate font-mono text-[11px] text-muted-foreground">
                               {item.value || '—'}
-                            </td>
-                            <td className="px-3 py-2 text-right">
-                              <Button
-                                size="xs"
-                                variant="ghost"
-                                onClick={() =>
-                                  setDeleteTarget({ kind: 'redis-key', key: item.key })
-                                }
-                                className="text-destructive hover:bg-destructive/10"
-                              >
-                                <Trash2 className="size-3.5" />
-                              </Button>
-                            </td>
-                          </tr>
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap text-right">
+                              <div className="inline-flex items-center gap-1">
+                                <Button
+                                  size="xs"
+                                  variant="outline"
+                                  onClick={() => setInspectRedisItem(item)}
+                                  className="h-7 gap-1 px-2 text-[11px]"
+                                >
+                                  <Eye className="size-3" />
+                                  View
+                                </Button>
+                                <Button
+                                  size="xs"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    setDeleteTarget({ kind: 'redis-key', key: item.key })
+                                  }
+                                  className="h-7 px-2 text-destructive hover:bg-destructive/10"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 )}
               </CardContent>
             </Card>
-          </TabsContent>
+          )}
 
-          {/* Database Editor Tab */}
-          <TabsContent value="database" className="mt-4 space-y-4">
+          {/* VIEW 3: DATABASE FULL TABLE INSPECTOR */}
+          {activeView === 'database' && (
             <Card>
-              <CardHeader className="space-y-3">
+              <CardHeader className="space-y-3 border-b pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <CardTitle className="text-base">
-                      Table: <span className="font-mono text-primary">{selectedTable}</span>
+                    <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+                      <span className="font-mono text-primary">{selectedTable}</span>
+                      <Badge variant="secondary" className="font-mono text-[11px]">
+                        {tableData.totalCount || tableData.rows?.length || 0} rows •{' '}
+                        {tableData.columns?.length || 0} columns
+                      </Badge>
                     </CardTitle>
                     <CardDescription>
-                      Showing {filteredRows.length} of {tableData.rows?.length || 0} rows
+                      Showing {filteredRows.length} rows with full columns, timestamps &amp; JSON inspection
                     </CardDescription>
                   </div>
-                  <div className="relative w-64">
-                    <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
-                    <Input
-                      value={tableSearch}
-                      onChange={(e) => setTableSearch(e.target.value)}
-                      placeholder="Search rows..."
-                      className="h-8 pl-8 text-xs"
-                    />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative w-60">
+                      <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
+                      <Input
+                        value={tableSearch}
+                        onChange={(e) => setTableSearch(e.target.value)}
+                        placeholder="Search any column..."
+                        className="h-8 pl-8 text-xs"
+                      />
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={handleExportTableJson}
+                      className="h-8 gap-1.5 text-xs"
+                    >
+                      <Download className="size-3.5" />
+                      Export JSON
+                    </Button>
                   </div>
                 </div>
 
@@ -450,7 +860,7 @@ export default function DeveloperConsoleView({ user, onLogout }) {
                       key={t.name}
                       size="xs"
                       variant={selectedTable === t.name ? 'default' : 'outline'}
-                      onClick={() => setSelectedTable(t.name)}
+                      onClick={() => openTable(t.name)}
                       className="font-mono text-[11px]"
                     >
                       {t.name} ({t.count})
@@ -459,51 +869,86 @@ export default function DeveloperConsoleView({ user, onLogout }) {
                 </div>
               </CardHeader>
 
-              <CardContent>
+              <CardContent className="pt-4">
                 {filteredRows.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-muted-foreground">
+                  <p className="py-10 text-center text-xs text-muted-foreground">
                     No rows found in {selectedTable}.
                   </p>
                 ) : (
                   <div className="overflow-x-auto rounded-lg border">
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b bg-muted/50 text-[11px] uppercase text-muted-foreground">
-                        <tr>
-                          <th className="px-3 py-2">#</th>
+                    <Table>
+                      <TableHeader className="bg-muted/60">
+                        <TableRow>
+                          <TableHead className="sticky left-0 z-10 bg-muted/95 font-mono text-[11px]">
+                            #rowid
+                          </TableHead>
                           {(tableData.columns || []).map((col) => (
-                            <th key={col.name} className="whitespace-nowrap px-3 py-2 font-mono">
-                              {col.name}
-                            </th>
+                            <TableHead
+                              key={col.name}
+                              className="whitespace-nowrap font-mono text-[11px]"
+                            >
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-semibold text-foreground">
+                                  {col.name}
+                                </span>
+                                <span className="rounded bg-background px-1 py-0.5 text-[9px] font-normal uppercase text-muted-foreground">
+                                  {col.type || 'TEXT'}
+                                </span>
+                              </div>
+                            </TableHead>
                           ))}
-                          <th className="px-3 py-2 text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
+                          <TableHead className="sticky right-0 z-10 bg-muted/95 text-right text-[11px]">
+                            Actions
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {filteredRows.map((row) => (
-                          <tr key={row._rowid} className="hover:bg-muted/30">
-                            <td className="px-3 py-2 font-mono text-muted-foreground">
+                          <TableRow key={row._rowid}>
+                            <TableCell className="sticky left-0 z-10 bg-card font-mono text-xs font-semibold text-muted-foreground">
                               {row._rowid}
-                            </td>
+                            </TableCell>
                             {(tableData.columns || []).map((col) => {
                               const val = row[col.name];
-                              const display =
+                              const formattedTs = formatPossibleTimestamp(
+                                col.name,
+                                val
+                              );
+                              const rawStr =
                                 val === null || val === undefined
-                                  ? '—'
-                                  : typeof val === 'string' && val.length > 60
-                                    ? `${val.slice(0, 60)}…`
-                                    : String(val);
+                                  ? 'NULL'
+                                  : String(val);
+                              const display =
+                                rawStr.length > 75
+                                  ? `${rawStr.slice(0, 75)}…`
+                                  : rawStr;
+
                               return (
-                                <td
+                                <TableCell
                                   key={col.name}
-                                  className="max-w-[220px] truncate px-3 py-2 font-mono text-[11px]"
-                                  title={val === null || val === undefined ? '' : String(val)}
+                                  className="max-w-[260px] align-top font-mono text-[11px]"
+                                  title={rawStr}
                                 >
-                                  {display}
-                                </td>
+                                  <div className="truncate">{display}</div>
+                                  {formattedTs && (
+                                    <div className="mt-0.5 font-sans text-[10px] text-emerald-700 dark:text-emerald-400">
+                                      {formattedTs}
+                                    </div>
+                                  )}
+                                </TableCell>
                               );
                             })}
-                            <td className="whitespace-nowrap px-3 py-2 text-right">
+                            <TableCell className="sticky right-0 z-10 whitespace-nowrap bg-card text-right">
                               <div className="inline-flex items-center gap-1">
+                                <Button
+                                  size="xs"
+                                  variant="outline"
+                                  onClick={() => setInspectRow(row)}
+                                  className="h-7 gap-1 px-2 text-[11px]"
+                                >
+                                  <Eye className="size-3" />
+                                  View
+                                </Button>
                                 <Button
                                   size="xs"
                                   variant="outline"
@@ -528,21 +973,212 @@ export default function DeveloperConsoleView({ user, onLogout }) {
                                   <Trash2 className="size-3.5" />
                                 </Button>
                               </div>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 )}
               </CardContent>
             </Card>
-          </TabsContent>
-        </Tabs>
-      </main>
+          )}
+        </div>
+
+        {/* Perfect Shadcn Footer */}
+        <footer className="mt-auto border-t bg-card">
+          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-muted-foreground sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-center gap-2">
+              <span>
+                © {year} {rights}
+              </span>
+              {developedBy && (
+                <>
+                  <span>•</span>
+                  <span>
+                    Developed by{' '}
+                    {developedByUrl ? (
+                      <a
+                        href={developedByUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-foreground underline-offset-2 hover:text-primary hover:underline"
+                      >
+                        {developedBy}
+                      </a>
+                    ) : (
+                      <span className="font-semibold text-foreground">
+                        {developedBy}
+                      </span>
+                    )}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className={`size-1.5 rounded-full ${
+                    overview?.redis?.ready ? 'bg-emerald-500' : 'bg-amber-500'
+                  }`}
+                />
+                Redis: {overview?.redis?.ready ? 'Connected' : 'Fallback'}
+              </span>
+              <span>•</span>
+              <span>Node {overview?.server?.nodeVersion || '—'}</span>
+              <span>•</span>
+              <span>Developer Console</span>
+            </div>
+          </div>
+        </footer>
+      </SidebarInset>
+
+      {/* Full Row Inspector Dialog */}
+      <Dialog
+        open={Boolean(inspectRow)}
+        onOpenChange={(open) => !open && setInspectRow(null)}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-mono text-sm">
+              {selectedTable} — Row #{inspectRow?._rowid} (All Columns)
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Complete untruncated column values, parsed timestamps &amp; JSON data.
+            </DialogDescription>
+          </DialogHeader>
+
+          {inspectRow && (
+            <div className="divide-y rounded-lg border">
+              {(tableData.columns || []).map((col) => {
+                const val = inspectRow[col.name];
+                const rawStr =
+                  val === null || val === undefined ? 'NULL' : String(val);
+                const formattedTs = formatPossibleTimestamp(col.name, val);
+                const prettyJson = tryPrettyJson(rawStr);
+
+                return (
+                  <div
+                    key={col.name}
+                    className="grid grid-cols-1 gap-1.5 px-3.5 py-2.5 sm:grid-cols-12"
+                  >
+                    <div className="sm:col-span-4">
+                      <p className="font-mono text-xs font-semibold">
+                        {col.name}
+                      </p>
+                      <span className="font-mono text-[10px] uppercase text-muted-foreground">
+                        {col.type || 'TEXT'}
+                        {col.pk ? ' • PK' : ''}
+                      </span>
+                    </div>
+                    <div className="min-w-0 sm:col-span-8">
+                      {prettyJson ? (
+                        <pre className="max-h-56 overflow-auto rounded-md bg-muted p-2.5 font-mono text-[11px] leading-relaxed">
+                          {prettyJson}
+                        </pre>
+                      ) : (
+                        <p className="break-all font-mono text-xs">{rawStr}</p>
+                      )}
+                      {formattedTs && (
+                        <p className="mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                          Formatted Time: {formattedTs}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                if (inspectRow) {
+                  handleCopyText(
+                    'row-json',
+                    JSON.stringify(inspectRow, null, 2)
+                  );
+                }
+              }}
+              className="gap-1.5 text-xs"
+            >
+              {copiedId === 'row-json' ? (
+                <Check className="size-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="size-3.5" />
+              )}
+              Copy Row JSON
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                const target = inspectRow;
+                setInspectRow(null);
+                if (target) handleOpenEdit(target);
+              }}
+              className="gap-1.5 text-xs"
+            >
+              <Pencil className="size-3.5" />
+              Edit This Row
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Redis Key Inspector Dialog */}
+      <Dialog
+        open={Boolean(inspectRedisItem)}
+        onOpenChange={(open) => !open && setInspectRedisItem(null)}
+      >
+        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-mono text-sm">
+              Redis Key: {inspectRedisItem?.key}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Type: {inspectRedisItem?.type} • TTL:{' '}
+              {inspectRedisItem?.ttl === -1
+                ? 'No Expiry'
+                : `${inspectRedisItem?.ttl}s`}
+            </DialogDescription>
+          </DialogHeader>
+          <pre className="max-h-96 overflow-auto rounded-lg border bg-muted p-3 font-mono text-xs leading-relaxed">
+            {tryPrettyJson(inspectRedisItem?.value || '') ||
+              inspectRedisItem?.value ||
+              '(empty)'}
+          </pre>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                handleCopyText('redis-val', inspectRedisItem?.value || '')
+              }
+              className="gap-1.5 text-xs"
+            >
+              {copiedId === 'redis-val' ? (
+                <Check className="size-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="size-3.5" />
+              )}
+              Copy Value
+            </Button>
+            <Button type="button" onClick={() => setInspectRedisItem(null)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Row Dialog */}
-      <Dialog open={Boolean(editRow)} onOpenChange={(open) => !open && setEditRow(null)}>
+      <Dialog
+        open={Boolean(editRow)}
+        onOpenChange={(open) => !open && setEditRow(null)}
+      >
         <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="font-mono text-sm">
@@ -553,23 +1189,52 @@ export default function DeveloperConsoleView({ user, onLogout }) {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveRow} className="space-y-3">
-            {Object.keys(editForm).map((col) => (
-              <div key={col} className="space-y-1">
-                <Label htmlFor={`dev-col-${col}`} className="font-mono text-[11px]">
-                  {col}
-                </Label>
-                <Input
-                  id={`dev-col-${col}`}
-                  value={editForm[col] ?? ''}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, [col]: e.target.value }))
-                  }
-                  className="h-8 font-mono text-xs"
-                />
-              </div>
-            ))}
+            {Object.keys(editForm).map((col) => {
+              const valStr = String(editForm[col] ?? '');
+              const isLong = valStr.length > 80 || /json|notes/i.test(col);
+              return (
+                <div key={col} className="space-y-1">
+                  <Label
+                    htmlFor={`dev-col-${col}`}
+                    className="font-mono text-[11px]"
+                  >
+                    {col}
+                  </Label>
+                  {isLong ? (
+                    <textarea
+                      id={`dev-col-${col}`}
+                      rows={3}
+                      value={editForm[col] ?? ''}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          [col]: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  ) : (
+                    <Input
+                      id={`dev-col-${col}`}
+                      value={editForm[col] ?? ''}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          [col]: e.target.value,
+                        }))
+                      }
+                      className="h-8 font-mono text-xs"
+                    />
+                  )}
+                </div>
+              );
+            })}
             <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" onClick={() => setEditRow(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditRow(null)}
+              >
                 Cancel
               </Button>
               <Button type="submit">Save Changes</Button>
@@ -599,6 +1264,6 @@ export default function DeveloperConsoleView({ user, onLogout }) {
         confirmLabel="Confirm"
         onConfirm={handleConfirmDelete}
       />
-    </div>
+    </SidebarProvider>
   );
 }

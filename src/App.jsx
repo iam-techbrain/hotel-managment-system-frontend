@@ -322,7 +322,13 @@ export default function App() {
   }
 
   if (isDeveloperUser(currentUser)) {
-    return <DeveloperConsoleView user={currentUser} onLogout={logout} />;
+    return (
+      <DeveloperConsoleView
+        user={currentUser}
+        pmsSettings={pmsSettings}
+        onLogout={logout}
+      />
+    );
   }
 
   if (activeTab === 'landing') {
