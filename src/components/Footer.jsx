@@ -17,7 +17,7 @@ export default function Footer({ onNavigateTab, pmsSettings }) {
 
   return (
     <>
-      <footer className="mt-auto border-t bg-card">
+      <footer className="sticky bottom-0 z-20 mt-auto shrink-0 border-t bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-muted-foreground sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-2">
             <span>
