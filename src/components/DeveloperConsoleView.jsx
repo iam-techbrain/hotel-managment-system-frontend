@@ -454,7 +454,7 @@ function DeveloperSidebar({
                 <SidebarMenuBadge
                   className={
                     activeView === 'redis'
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'bg-primary !text-primary-foreground'
                       : 'bg-muted text-muted-foreground'
                   }
                 >
@@ -493,7 +493,7 @@ function DeveloperSidebar({
                     <SidebarMenuBadge
                       className={
                         isActive
-                          ? 'bg-primary text-primary-foreground'
+                          ? 'bg-primary !text-primary-foreground'
                           : 'bg-muted text-muted-foreground'
                       }
                     >
