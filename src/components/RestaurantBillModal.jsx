@@ -132,7 +132,7 @@ export default function RestaurantBillModal({
     win.document.write(`<!DOCTYPE html>
 <html>
 <head>
-  <title>Restaurant Bill - ${order.id}</title>
+  <title>Restaurant Bill - ${order.code || order.id}</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: ${isThermal ? '12px' : '28px'}; color: #0f172a; background: #fff; }
@@ -160,7 +160,7 @@ export default function RestaurantBillModal({
       </div>
       <div style="text-align:${isThermal ? 'center' : 'right'};margin-top:${isThermal ? '8px' : '0'};">
         <div style="font-size:13px;font-weight:700;">RESTAURANT BILL</div>
-        <div class="sub">Bill No: <strong>${order.id}</strong></div>
+        <div class="sub">Bill No: <strong>${order.code || order.id}</strong></div>
         <div class="sub">${orderDateLabel} • ${order.orderTime || ''}</div>
       </div>
     </div>
@@ -214,7 +214,7 @@ export default function RestaurantBillModal({
             <div>
               <DialogTitle className="flex items-center gap-2 text-base">
                 <UtensilsCrossed className="size-4 text-primary" />
-                Restaurant Bill — {order.id}
+                Restaurant Bill — {order.code || order.id}
               </DialogTitle>
               <DialogDescription className="text-xs">
                 {order.orderFor} • {order.guestName || 'Walk-in Guest'} •{' '}

@@ -129,6 +129,7 @@ export default function BookingsTable({
         return {
           kind: 'hall',
           id: b.id,
+          code: b.code || b.id,
           displayName: b.guestName,
           eventName: b.eventName || b.notes || 'Hall Event',
           eventType: b.eventType || 'Banquet Event',
@@ -171,6 +172,7 @@ export default function BookingsTable({
       return {
         kind: 'room',
         id: b.id,
+        code: b.code || b.id,
         displayName: b.guestName,
         phone: b.phone,
         channel: b.channel,
@@ -476,7 +478,7 @@ export default function BookingsTable({
                         variant="secondary"
                         className="rounded px-1.5 py-0 font-mono text-[10px] font-bold"
                       >
-                        #{row.id}
+                        #{row.code || row.id}
                       </Badge>
                       {row.kind === 'hall' ? (
                         <Badge

@@ -136,7 +136,7 @@ export async function generateDriverShareCard({
     y += 25;
   };
 
-  drawKeyVal('SLIP NO', `#${trip.id}`, true);
+  drawKeyVal('SLIP NO', `#${trip.code || trip.id}`, true);
   drawKeyVal('DATE', trip.tripDate || '—');
   drawKeyVal('TIME', trip.dispatchTime || '—');
   drawKeyVal('ROOM NO', `Room ${trip.roomNumber || '—'}`, true);

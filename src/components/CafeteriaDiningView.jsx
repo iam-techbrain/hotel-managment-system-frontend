@@ -414,7 +414,7 @@ export default function CafeteriaDiningView({
                       filteredOrders.map((ord) => (
                       <TableRow key={ord.id}>
                         <TableCell className="text-left align-top whitespace-nowrap">
-                          <div className="font-semibold">{ord.id}</div>
+                          <div className="font-semibold">{ord.code || ord.id}</div>
                           <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                             <Clock className="size-3" />
                             {ord.orderTime}
