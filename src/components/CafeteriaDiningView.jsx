@@ -11,13 +11,19 @@ import {
   BedDouble,
   Pencil,
   Trash2,
+  Receipt,
 } from 'lucide-react';
+import RestaurantBillModal from '@/components/RestaurantBillModal';
+import PaymentModeFields from '@/components/PaymentModeFields';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import DateFilterBar from '@/components/DateFilterBar';
+import { matchesDateRange } from '@/lib/dateFilter';
+import { TODAY_ISO } from '@/data/mockHotelData';
 import {
   Select,
   SelectContent,
@@ -76,11 +82,25 @@ export default function CafeteriaDiningView({
   onEditOrder,
   onDeleteMenuItem,
   onDeleteOrder,
+  pmsSettings,
   viewMode = 'all',
 }) {
   const [subTab, setSubTab] = useState(viewMode === 'menu' ? 'menu' : 'orders');
   const activeSubTab = viewMode === 'all' ? subTab : viewMode;
   const [categoryFilter, setCategoryFilter] = useState('All');
+  const [billOrder, setBillOrder] = useState(null);
+  const [dateFilter, setDateFilter] = useState({
+    mode: 'today',
+    customDate: TODAY_ISO,
+  });
+
+  const filteredOrders = useMemo(
+    () =>
+      orders.filter((o) =>
+        matchesDateRange(o.orderDate || TODAY_ISO, dateFilter)
+      ),
+    [orders, dateFilter]
+  );
 
   // Add menu item modal
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
@@ -97,6 +117,8 @@ export default function CafeteriaDiningView({
   const [tableLabel, setTableLabel] = useState('Cafeteria Table 1');
   const [guestName, setGuestName] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('Room Bill');
+  const [paymentMode, setPaymentMode] = useState('Cash');
+  const [transactionId, setTransactionId] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
   const [cartQty, setCartQty] = useState({});
 
@@ -165,6 +187,8 @@ export default function CafeteriaDiningView({
     setTableLabel('Cafeteria Table 1');
     setGuestName(occupiedBookingsByRoom[rNum]?.guestName || '');
     setPaymentStatus('Room Bill');
+    setPaymentMode('Cash');
+    setTransactionId('');
     setOrderNotes('');
     setCartQty({});
     setIsNewOrderOpen(true);
@@ -211,12 +235,18 @@ export default function CafeteriaDiningView({
           : tableLabel.trim() || 'Cafeteria Table';
 
     onCreateOrder({
+      bookingId:
+        orderTargetType === 'Room'
+          ? occupiedBookingsByRoom[selectedRoom]?.id || ''
+          : '',
       orderFor,
       roomNumber: orderTargetType === 'Room' ? selectedRoom : '',
       guestName: guestName.trim(),
       items: cartItems,
       totalAmount: cartTotal,
       paymentStatus,
+      paymentMode,
+      transactionId: transactionId.trim(),
       status: 'Pending',
       orderTime: new Date().toLocaleTimeString('en-IN', {
         hour: '2-digit',
@@ -266,68 +296,68 @@ export default function CafeteriaDiningView({
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Card className="py-3">
+          <CardContent className="flex items-center justify-between gap-3 px-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 Dining Sales
-              </span>
-              <IndianRupee className="size-4 text-emerald-600" />
+              </p>
+              <p className="text-xl font-bold leading-tight">
+                {formatINR(summary.diningRevenue)}
+              </p>
             </div>
-            <p className="mt-2 text-2xl font-bold">
-              {formatINR(summary.diningRevenue)}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {orders.length} orders logged
-            </p>
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+              <IndianRupee className="size-4" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
+        <Card className="py-3">
+          <CardContent className="flex items-center justify-between gap-3 px-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 Kitchen Queue
-              </span>
-              <ShoppingBag className="size-4 text-amber-600" />
+              </p>
+              <p className="text-xl font-bold leading-tight">
+                {summary.activeOrders}
+              </p>
             </div>
-            <p className="mt-2 text-2xl font-bold">{summary.activeOrders}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Pending &amp; Preparing orders
-            </p>
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+              <ShoppingBag className="size-4" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
+        <Card className="py-3">
+          <CardContent className="flex items-center justify-between gap-3 px-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 Room Service Orders
-              </span>
-              <BedDouble className="size-4 text-primary" />
+              </p>
+              <p className="text-xl font-bold leading-tight">
+                {summary.roomServiceCount}
+              </p>
             </div>
-            <p className="mt-2 text-2xl font-bold">{summary.roomServiceCount}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Delivered straight to guest rooms
-            </p>
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <BedDouble className="size-4" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
+        <Card className="py-3">
+          <CardContent className="flex items-center justify-between gap-3 px-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 Active Menu Dishes
-              </span>
-              <UtensilsCrossed className="size-4 text-rose-600" />
+              </p>
+              <p className="text-xl font-bold leading-tight">
+                {summary.availableMenuCount} / {summary.totalMenuCount}
+              </p>
             </div>
-            <p className="mt-2 text-2xl font-bold">
-              {summary.availableMenuCount} / {summary.totalMenuCount}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Available in kitchen today
-            </p>
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600">
+              <UtensilsCrossed className="size-4" />
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -346,13 +376,16 @@ export default function CafeteriaDiningView({
 
         <TabsContent value="orders" className="space-y-4">
           <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">
-                Cafeteria &amp; Room-Service Orders
-              </CardTitle>
-              <CardDescription>
-                See what was ordered for each room, table, or hall and track kitchen progress
-              </CardDescription>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
+              <div>
+                <CardTitle className="text-base">
+                  Cafeteria &amp; Room-Service Orders
+                </CardTitle>
+                <CardDescription>
+                  See what was ordered for each room, table, or hall and track kitchen progress
+                </CardDescription>
+              </div>
+              <DateFilterBar filter={dateFilter} onChange={setDateFilter} />
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto rounded-md border">
@@ -368,29 +401,44 @@ export default function CafeteriaDiningView({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {orders.map((ord) => (
+                    {filteredOrders.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={6}
+                          className="py-8 text-center text-sm text-muted-foreground"
+                        >
+                          No restaurant orders found for selected date.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      filteredOrders.map((ord) => (
                       <TableRow key={ord.id}>
-                        <TableCell>
+                        <TableCell className="text-left align-top whitespace-nowrap">
                           <div className="font-semibold">{ord.id}</div>
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                             <Clock className="size-3" />
                             {ord.orderTime}
                           </div>
                         </TableCell>
-                        <TableCell className="max-w-[220px] whitespace-normal">
-                          <Badge variant="secondary" className="mb-1 text-[11px]">
-                            {ord.orderFor}
-                          </Badge>
-                          <div className="text-sm font-medium">
-                            {ord.guestName}
-                          </div>
-                          {ord.notes && (
-                            <div className="text-[11px] text-muted-foreground">
-                              {ord.notes}
+                        <TableCell className="max-w-[220px] text-left align-top whitespace-normal">
+                          <div className="flex flex-col items-start text-left">
+                            <Badge
+                              variant="secondary"
+                              className="mb-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+                            >
+                              {ord.orderFor}
+                            </Badge>
+                            <div className="text-sm font-medium">
+                              {ord.guestName}
                             </div>
-                          )}
+                            {ord.notes && (
+                              <div className="mt-0.5 text-[11px] text-muted-foreground">
+                                {ord.notes}
+                              </div>
+                            )}
+                          </div>
                         </TableCell>
-                        <TableCell className="min-w-[220px] max-w-sm whitespace-normal">
+                        <TableCell className="min-w-[220px] max-w-sm text-left align-top whitespace-normal">
                           <ul className="space-y-0.5 text-xs">
                             {(ord.items || []).map((it, idx) => (
                               <li key={`${ord.id}-${idx}`}>
@@ -403,15 +451,26 @@ export default function CafeteriaDiningView({
                             ))}
                           </ul>
                         </TableCell>
-                        <TableCell>
-                          <div className="font-bold">
-                            {formatINR(ord.totalAmount)}
+                        <TableCell className="text-left align-top whitespace-nowrap">
+                          <div className="flex flex-col items-start text-left">
+                            <div className="font-bold">
+                              {formatINR(ord.totalAmount)}
+                            </div>
+                            <Badge
+                              variant="outline"
+                              className="mt-1 rounded-md px-1.5 py-0.5 text-[10px]"
+                            >
+                              {ord.paymentStatus}
+                            </Badge>
+                            {ord.paymentMode && ord.paymentStatus === 'Paid' && (
+                              <span className="mt-0.5 text-[10px] text-muted-foreground">
+                                {ord.paymentMode}
+                                {ord.transactionId ? ` (${ord.transactionId})` : ''}
+                              </span>
+                            )}
                           </div>
-                          <Badge variant="outline" className="mt-1 text-[10px]">
-                            {ord.paymentStatus}
-                          </Badge>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="text-left align-top whitespace-nowrap">
                           <Badge
                             variant="outline"
                             className={ORDER_STATUS_BADGE[ord.status] || ''}
@@ -419,12 +478,13 @@ export default function CafeteriaDiningView({
                             {ord.status}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex flex-wrap justify-end gap-1">
+                        <TableCell className="text-right align-top">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
                             {ord.status === 'Pending' && (
                               <Button
-                                size="xs"
+                                size="sm"
                                 variant="outline"
+                                className="h-8 px-2.5 text-xs"
                                 onClick={() =>
                                   onUpdateOrderStatus(ord.id, 'Preparing')
                                 }
@@ -435,52 +495,79 @@ export default function CafeteriaDiningView({
                             {(ord.status === 'Pending' ||
                               ord.status === 'Preparing') && (
                               <Button
-                                size="xs"
+                                size="sm"
+                                className="h-8 px-2.5 text-xs"
                                 onClick={() =>
                                   onUpdateOrderStatus(ord.id, 'Served')
                                 }
                               >
-                                <CheckCircle2 className="mr-1 size-3" />
+                                <CheckCircle2 className="mr-1 size-3.5" />
                                 Mark Served
+                              </Button>
+                            )}
+                            {ord.status !== 'Cancelled' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setBillOrder(ord)}
+                                className="h-8 gap-1 border-primary/30 px-2.5 text-xs text-primary hover:bg-primary/5"
+                              >
+                                <Receipt className="size-3.5" />
+                                Bill
                               </Button>
                             )}
                             {onEditOrder && (
                               <Button
-                                size="xs"
+                                size="sm"
                                 variant="outline"
                                 onClick={() => onEditOrder(ord)}
-                                className="gap-1"
+                                className="h-8 gap-1 px-2.5 text-xs"
                               >
-                                <Pencil className="size-3" />
+                                <Pencil className="size-3.5" />
                                 Edit
                               </Button>
                             )}
                             {onDeleteOrder && (
                               <Button
-                                size="xs"
+                                size="sm"
                                 variant="outline"
                                 onClick={() => onDeleteOrder(ord)}
-                                className="gap-1 border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400"
+                                className="h-8 w-8 border-rose-200 p-0 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400"
                               >
-                                <Trash2 className="size-3" />
+                                <Trash2 className="size-3.5" />
                               </Button>
                             )}
-                            {ord.paymentStatus !== 'Paid' &&
-                              ord.status !== 'Cancelled' && (
-                                <Button
-                                  size="xs"
-                                  variant="secondary"
-                                  onClick={() =>
-                                    onUpdateOrderStatus(ord.id, ord.status, 'Paid')
-                                  }
+                            {ord.status !== 'Cancelled' && (
+                              <Select
+                                value={ord.paymentStatus || 'Room Bill'}
+                                onValueChange={(val) =>
+                                  onUpdateOrderStatus(ord.id, ord.status, val)
+                                }
+                              >
+                                <SelectTrigger
+                                  size="sm"
+                                  className="h-8 w-[124px] text-xs"
                                 >
-                                  Mark Paid
-                                </Button>
-                              )}
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="Room Bill" className="text-xs">
+                                    Pay in Bill
+                                  </SelectItem>
+                                  <SelectItem value="Paid" className="text-xs">
+                                    Paid
+                                  </SelectItem>
+                                  <SelectItem value="Pending" className="text-xs">
+                                    Pay Later
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>
-                    ))}
+                    ))
+                    )}
                   </TableBody>
                 </Table>
               </div>
@@ -764,6 +851,17 @@ export default function CafeteriaDiningView({
               </div>
             </div>
 
+            {paymentStatus === 'Paid' && (
+              <PaymentModeFields
+                paymentMode={paymentMode}
+                transactionId={transactionId}
+                onChangeMode={setPaymentMode}
+                onChangeTransactionId={setTransactionId}
+                compact
+                idPrefix="order-pay"
+              />
+            )}
+
             <div className="space-y-2">
               <Label>Select Menu Items</Label>
               <div className="max-h-44 space-y-2 overflow-y-auto rounded-lg border p-2.5">
@@ -841,6 +939,17 @@ export default function CafeteriaDiningView({
           </form>
         </DialogContent>
       </Dialog>
+
+      <RestaurantBillModal
+        order={
+          billOrder
+            ? orders.find((o) => o.id === billOrder.id) || billOrder
+            : null
+        }
+        pmsSettings={pmsSettings}
+        onClose={() => setBillOrder(null)}
+        onMarkPaid={(ord) => onUpdateOrderStatus(ord.id, ord.status, 'Paid')}
+      />
     </div>
   );
 }

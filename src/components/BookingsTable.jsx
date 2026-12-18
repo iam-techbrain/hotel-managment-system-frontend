@@ -17,8 +17,11 @@ import {
   BedDouble,
   Pencil,
   Trash2,
+  Layers,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import DateFilterBar from '@/components/DateFilterBar';
+import { matchesDateRange } from '@/lib/dateFilter';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -85,6 +88,8 @@ export default function BookingsTable({
   onSelectRoomByNumber,
   onGenerateBill,
   onOpenHallBooking,
+  onOpenBulkBooking,
+  onOpenGroupBill,
   onEditBooking,
   onDeleteBooking,
 }) {
@@ -92,6 +97,10 @@ export default function BookingsTable({
   const [searchQuery, setSearchQuery] = useState('');
   const [channelFilter, setChannelFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('All Statuses');
+  const [dateFilter, setDateFilter] = useState({
+    mode: 'today',
+    customDate: TODAY_ISO,
+  });
   const [sortConfig, setSortConfig] = useState({
     key: 'sortDate',
     direction: 'desc',
@@ -176,6 +185,10 @@ export default function BookingsTable({
         checkInTime: b.checkInTime || '12:00 PM',
         checkOutTime: b.checkOutTime || '11:00 AM',
         nights: b.nights,
+        groupId: b.groupId || '',
+        groupName: b.groupName || '',
+        paymentMode: b.paymentMode || 'Cash',
+        transactionId: b.transactionId || '',
         peopleCount: b.guestsCount || b.guestDetails?.length || 1,
         peopleDetails:
           b.guestDetails && b.guestDetails.length > 0
@@ -216,6 +229,9 @@ export default function BookingsTable({
         row.locationLabel.toLowerCase().includes(q) ||
         (row.eventName || '').toLowerCase().includes(q) ||
         (row.eventType || '').toLowerCase().includes(q) ||
+        (row.groupId || '').toLowerCase().includes(q) ||
+        (row.groupName || '').toLowerCase().includes(q) ||
+        (row.transactionId || '').toLowerCase().includes(q) ||
         row.phone.toLowerCase().includes(q);
 
       const matchesChannel =
@@ -224,7 +240,9 @@ export default function BookingsTable({
       const matchesStatus =
         statusFilter === 'All Statuses' || row.status === statusFilter;
 
-      return matchesQuery && matchesChannel && matchesStatus;
+      const matchesDate = matchesDateRange(row.sortDate, dateFilter);
+
+      return matchesQuery && matchesChannel && matchesStatus && matchesDate;
     });
 
     return [...filtered].sort((a, b) => {
@@ -244,7 +262,7 @@ export default function BookingsTable({
       if (valA > valB) return direction === 'asc' ? 1 : -1;
       return 0;
     });
-  }, [unifiedRows, bookingScope, searchQuery, channelFilter, statusFilter, sortConfig]);
+  }, [unifiedRows, bookingScope, searchQuery, channelFilter, statusFilter, dateFilter, sortConfig]);
 
   const totalFilteredRevenue = useMemo(
     () =>
@@ -256,7 +274,7 @@ export default function BookingsTable({
 
   const SortHead = ({ label, sortKey }) => (
     <TableHead
-      className="cursor-pointer select-none whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+      className="cursor-pointer select-none whitespace-nowrap text-xs font-medium text-muted-foreground hover:text-foreground"
       onClick={() => handleSort(sortKey)}
     >
       <div className="inline-flex items-center gap-1">
@@ -281,23 +299,33 @@ export default function BookingsTable({
             Bookings List (Rooms + Banquet Hall)
           </h2>
           <p className="text-xs text-muted-foreground">
-            Unified reservations table for guest rooms (max 4 guests) &amp; 1st floor hall events (2 hosts)
+            Unified reservations table for guest rooms (max 2 guests) &amp; 1st floor hall events (2 hosts)
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {onOpenBulkBooking && (
+            <Button
+              size="sm"
+              onClick={onOpenBulkBooking}
+              className="h-8 gap-1.5"
+            >
+              <Layers className="size-3.5" />
+              Bulk Booking
+            </Button>
+          )}
           {onOpenHallBooking && (
             <Button
               size="sm"
               variant="outline"
               onClick={onOpenHallBooking}
-              className="gap-1.5"
+              className="h-8 gap-1.5"
             >
               <PartyPopper className="size-3.5 text-primary" />
               Book Hall
             </Button>
           )}
-          <div className="flex items-center gap-3 rounded-xl border bg-card px-3.5 py-2 text-xs shadow-xs">
+          <div className="flex h-8 items-center gap-3 rounded-lg border bg-card px-3 text-xs shadow-xs">
             <span className="text-muted-foreground">
               <strong className="text-foreground">
                 {filteredAndSorted.length}
@@ -343,15 +371,17 @@ export default function BookingsTable({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search guest, event title, booking ID, or room..."
-              className="pl-9"
+              className="h-8 pl-9 text-xs"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <DateFilterBar filter={dateFilter} onChange={setDateFilter} />
             <Select value={channelFilter} onValueChange={setChannelFilter}>
               <SelectTrigger
+                size="sm"
                 aria-label="Filter by Channel"
-                className="w-40 text-xs"
+                className="h-8 w-40 text-xs"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -370,8 +400,9 @@ export default function BookingsTable({
 
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger
+                size="sm"
                 aria-label="Filter by Booking Status"
-                className="w-36 text-xs"
+                className="h-8 w-36 text-xs"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -390,13 +421,13 @@ export default function BookingsTable({
       {/* Unified Data Table */}
       <Card className="overflow-hidden py-0">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader>
             <TableRow>
               <SortHead label="Guest / Event & ID" sortKey="displayName" />
               <SortHead label="Source" sortKey="channel" />
               <SortHead label="Room / Hall & Timing" sortKey="locationLabel" />
               <SortHead label="Amount & Status" sortKey="amount" />
-              <TableHead className="whitespace-nowrap text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <TableHead className="whitespace-nowrap text-right text-xs font-medium text-muted-foreground">
                 Action
               </TableHead>
             </TableRow>
@@ -476,25 +507,47 @@ export default function BookingsTable({
                     </div>
 
                     {row.kind === 'hall' ? (
-                      <>
-                        <div className="mt-1 text-sm font-bold text-foreground">
-                          {row.eventName}
+                      <div className="mt-1.5 flex items-center gap-2.5">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                          {(row.displayName || 'H').slice(0, 2).toUpperCase()}
                         </div>
-                        <div className="text-xs font-medium text-muted-foreground">
-                          Host: {row.displayName}
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-foreground">
+                            {row.eventName}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            Host: {row.displayName}
+                          </div>
                         </div>
-                      </>
+                      </div>
                     ) : (
-                      <div className="mt-1 text-sm font-bold">
-                        {row.displayName}
+                      <div className="mt-1.5 flex items-center gap-2.5">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                          {(row.displayName || 'G')
+                            .split(' ')
+                            .map((w) => w[0])
+                            .join('')
+                            .slice(0, 2)
+                            .toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-foreground">
+                            {row.displayName}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {row.phone}
+                          </div>
+                        </div>
                       </div>
                     )}
 
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1">
-                        <Phone className="size-3 shrink-0" />
-                        {row.phone}
-                      </span>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      {row.kind === 'hall' && (
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="size-3 shrink-0" />
+                          {row.phone}
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => setInspectRecord(row)}
@@ -504,7 +557,7 @@ export default function BookingsTable({
                         <IdCard className="size-3 text-primary" />
                         {row.kind === 'hall'
                           ? `${row.peopleCount} Hosts`
-                          : `${row.peopleCount} / 4 Guests`}
+                          : `${row.peopleCount} / 2 Guests`}
                       </button>
                     </div>
                   </TableCell>
@@ -605,6 +658,22 @@ export default function BookingsTable({
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <PaymentStatusBadge status={row.paymentStatus} />
                       <BookingStatusBadge status={row.status} />
+                      {row.groupId && (
+                        <Badge
+                          variant="secondary"
+                          onClick={() => setSearchQuery(row.groupId)}
+                          className="cursor-pointer text-[10px] font-semibold"
+                          title={`Filter group ${row.groupName || row.groupId}`}
+                        >
+                          {row.groupId}
+                        </Badge>
+                      )}
+                      {row.paymentMode && (
+                        <span className="text-[10px] text-muted-foreground">
+                          {row.paymentMode}
+                          {row.transactionId ? ` (${row.transactionId})` : ''}
+                        </span>
+                      )}
                       {row.hasDriver && (
                         <Badge
                           variant="outline"
@@ -629,6 +698,18 @@ export default function BookingsTable({
                     <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                       {row.kind === 'room' ? (
                         <>
+                          {row.groupId && onOpenGroupBill && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onOpenGroupBill(row.groupId)}
+                              className="h-7 gap-1 border-primary/40 px-2 text-primary hover:bg-primary/5"
+                            >
+                              <Layers className="size-3 shrink-0" />
+                              Group Bill
+                            </Button>
+                          )}
+
                           {row.status === 'Confirmed' && (
                             <Button
                               size="xs"
@@ -700,6 +781,18 @@ export default function BookingsTable({
                               title="Delete Booking"
                             >
                               <Trash2 className="size-3.5" />
+                            </Button>
+                          )}
+
+                          {row.groupId && onOpenGroupBill && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onOpenGroupBill(row.groupId)}
+                              className="h-7 gap-1 border-primary/40 px-2 text-primary hover:bg-primary/5"
+                            >
+                              <Layers className="size-3 shrink-0" />
+                              Group Bill
                             </Button>
                           )}
 

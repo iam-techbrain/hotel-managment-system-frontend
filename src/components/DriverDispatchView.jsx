@@ -12,8 +12,18 @@ import {
   Pencil,
   Calendar,
   Trash2,
+  Share2,
+  Download,
+  Copy,
+  Check,
+  MessageCircle,
 } from 'lucide-react';
-import { TODAY_ISO } from '@/data/mockHotelData';
+import { toast } from 'sonner';
+import { TODAY_ISO, formatINR } from '@/data/mockHotelData';
+import DateFilterBar from '@/components/DateFilterBar';
+import { matchesDateRange } from '@/lib/dateFilter';
+import { generateDriverShareCard } from '@/lib/driverShareCard';
+import PaymentModeFields from '@/components/PaymentModeFields';
 
 function formatFullDate(isoDate) {
   if (!isoDate) return '—';
@@ -30,6 +40,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -92,6 +103,10 @@ export default function DriverDispatchView({
     ? `${pmsSettings?.hotelName || 'Hotel'}, ${pmsSettings.hotelAddress}`
     : pmsSettings?.hotelName || 'Hotel Delta Dream, Indiranagar';
   const [statusFilter, setStatusFilter] = useState('All');
+  const [dateFilter, setDateFilter] = useState({
+    mode: 'today',
+    customDate: TODAY_ISO,
+  });
   const [isDispatchOpen, setIsDispatchOpen] = useState(false);
 
   const drivers = useMemo(
@@ -128,6 +143,99 @@ export default function DriverDispatchView({
     })
   );
   const [notes, setNotes] = useState('');
+  const [isFree, setIsFree] = useState(true);
+  const [tripAmount, setTripAmount] = useState('');
+  const [paymentMode, setPaymentMode] = useState('Cash');
+  const [transactionId, setTransactionId] = useState('');
+  const [shareTrip, setShareTrip] = useState(null);
+  const [shareCard, setShareCard] = useState(null);
+  const [copiedCard, setCopiedCard] = useState(false);
+
+  const getDriverPhone = (trip) => {
+    if (trip?.driverPhone) return trip.driverPhone;
+    const found = staff.find(
+      (s) =>
+        s.id === trip?.driverId ||
+        String(s.name || '').toLowerCase() ===
+          String(trip?.driverName || '').toLowerCase()
+    );
+    return found?.phone || '';
+  };
+
+  const handleOpenShare = async (trip) => {
+    setShareTrip(trip);
+    setCopiedCard(false);
+    try {
+      const card = await generateDriverShareCard({
+        hotelName: pmsSettings?.hotelName || 'Hotel Delta Dream',
+        hotelPhone: '+91 74884 63288',
+        trip,
+        driverPhone: getDriverPhone(trip),
+      });
+      setShareCard(card);
+    } catch {
+      toast.error('Failed to generate driver card image');
+    }
+  };
+
+  const handleDownloadCard = () => {
+    if (!shareCard?.dataUrl || !shareTrip) return;
+    const a = document.createElement('a');
+    a.href = shareCard.dataUrl;
+    a.download = `driver-pass-${shareTrip.id}.png`;
+    a.click();
+    toast.success('Driver card image downloaded');
+  };
+
+  const handleCopyCardImage = async () => {
+    if (!shareCard?.blob) return;
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([
+          new window.ClipboardItem({ 'image/png': shareCard.blob }),
+        ]);
+        setCopiedCard(true);
+        setTimeout(() => setCopiedCard(false), 1800);
+        toast.success('Image copied! Paste directly in WhatsApp.');
+      } else {
+        handleDownloadCard();
+      }
+    } catch {
+      handleDownloadCard();
+    }
+  };
+
+  const handleShareWhatsApp = async () => {
+    if (!shareTrip) return;
+    const hotelTitle = pmsSettings?.hotelName || 'Hotel Delta Dream';
+    const simpleText = `${hotelTitle} - Driver Allocated`;
+
+    if (shareCard?.blob && navigator.share && navigator.canShare) {
+      const file = new File([shareCard.blob], `driver-pass-${shareTrip.id}.png`, {
+        type: 'image/png',
+      });
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: simpleText,
+            text: simpleText,
+          });
+          return;
+        } catch {
+          // User cancelled or unsupported — fall through to WhatsApp link
+        }
+      }
+    }
+
+    const digits = String(shareTrip.guestPhone || '').replace(/\D/g, '');
+    const waPhone =
+      digits.length === 10 ? `91${digits}` : digits.length >= 11 ? digits : '';
+    const waUrl = waPhone
+      ? `https://wa.me/${waPhone}?text=${encodeURIComponent(simpleText)}`
+      : `https://wa.me/?text=${encodeURIComponent(simpleText)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  };
 
   const openDispatchDialog = () => {
     const firstPresentDriver =
@@ -154,6 +262,10 @@ export default function DriverDispatchView({
       })
     );
     setNotes('');
+    setIsFree(true);
+    setTripAmount('');
+    setPaymentMode('Cash');
+    setTransactionId('');
     setIsDispatchOpen(true);
   };
 
@@ -185,7 +297,9 @@ export default function DriverDispatchView({
     const selectedDriver = drivers.find((d) => d.id === driverId);
     if (!selectedDriver || !roomNumber || !guestName.trim()) return;
 
+    const activeBooking = activeBookingsByRoom[roomNumber];
     onCreateTrip({
+      bookingId: activeBooking?.id || '',
       driverId: selectedDriver.id,
       driverName: selectedDriver.name,
       vehicleInfo: selectedDriver.vehicleAssigned || 'Hotel Cab',
@@ -204,24 +318,33 @@ export default function DriverDispatchView({
       tripDate: tripDate || TODAY_ISO,
       status: 'En Route',
       notes: notes.trim(),
+      isFree,
+      amount: isFree ? 0 : Math.max(0, Number(tripAmount) || 0),
+      paymentMode: isFree ? 'Cash' : paymentMode,
+      transactionId: isFree ? '' : transactionId.trim(),
     });
     setIsDispatchOpen(false);
   };
 
+  const dateFilteredTrips = useMemo(
+    () => trips.filter((t) => matchesDateRange(t.tripDate, dateFilter)),
+    [trips, dateFilter]
+  );
+
   const filteredTrips = useMemo(() => {
-    if (statusFilter === 'All') return trips;
-    return trips.filter((t) => t.status === statusFilter);
-  }, [trips, statusFilter]);
+    if (statusFilter === 'All') return dateFilteredTrips;
+    return dateFilteredTrips.filter((t) => t.status === statusFilter);
+  }, [dateFilteredTrips, statusFilter]);
 
   const counts = useMemo(() => {
     return {
-      enRoute: trips.filter((t) => t.status === 'En Route').length,
-      pickedUp: trips.filter((t) => t.status === 'Picked Up').length,
-      completed: trips.filter((t) => t.status === 'Completed').length,
+      enRoute: dateFilteredTrips.filter((t) => t.status === 'En Route').length,
+      pickedUp: dateFilteredTrips.filter((t) => t.status === 'Picked Up').length,
+      completed: dateFilteredTrips.filter((t) => t.status === 'Completed').length,
       availableDrivers: drivers.filter((d) => d.attendanceStatus === 'Present')
         .length,
     };
-  }, [trips, drivers]);
+  }, [dateFilteredTrips, drivers]);
 
   return (
     <div className="space-y-6">
@@ -257,67 +380,63 @@ export default function DriverDispatchView({
         )}
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
+      {/* Compact KPIs */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card className="py-3">
+          <CardContent className="flex items-center justify-between gap-3 px-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 En Route Now
-              </span>
-              <Navigation className="size-4 text-amber-600" />
+              </p>
+              <p className="text-xl font-bold leading-tight">{counts.enRoute}</p>
             </div>
-            <p className="mt-2 text-2xl font-bold">{counts.enRoute}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Drivers heading to pickup/drop point
-            </p>
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+              <Navigation className="size-4" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
+        <Card className="py-3">
+          <CardContent className="flex items-center justify-between gap-3 px-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 Guest Onboard
-              </span>
-              <Car className="size-4 text-blue-600" />
+              </p>
+              <p className="text-xl font-bold leading-tight">{counts.pickedUp}</p>
             </div>
-            <p className="mt-2 text-2xl font-bold">{counts.pickedUp}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Picked up &amp; arriving soon
-            </p>
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600">
+              <Car className="size-4" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
+        <Card className="py-3">
+          <CardContent className="flex items-center justify-between gap-3 px-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 Completed Trips
-              </span>
-              <CheckCircle2 className="size-4 text-emerald-600" />
+              </p>
+              <p className="text-xl font-bold leading-tight">{counts.completed}</p>
             </div>
-            <p className="mt-2 text-2xl font-bold">{counts.completed}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Safely reached hotel or destination
-            </p>
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+              <CheckCircle2 className="size-4" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
+        <Card className="py-3">
+          <CardContent className="flex items-center justify-between gap-3 px-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 Drivers Present
-              </span>
-              <UserCheck className="size-4 text-primary" />
+              </p>
+              <p className="text-xl font-bold leading-tight">
+                {counts.availableDrivers} / {drivers.length}
+              </p>
             </div>
-            <p className="mt-2 text-2xl font-bold">
-              {counts.availableDrivers} / {drivers.length}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Managed via Staff Attendance
-            </p>
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <UserCheck className="size-4" />
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -374,123 +493,148 @@ export default function DriverDispatchView({
                 Room-wise guest pickup &amp; drop tracking
               </CardDescription>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {['All', ...TRIP_STATUSES].map((st) => (
+            <div className="flex flex-wrap items-center gap-2">
+              <DateFilterBar filter={dateFilter} onChange={setDateFilter} />
+              <div className="flex flex-wrap items-center gap-1.5">
+                {['All', ...TRIP_STATUSES].map((st) => (
                 <Button
                   key={st}
-                  size="xs"
+                  size="sm"
+                  className="h-8 px-3 text-xs"
                   variant={statusFilter === st ? 'default' : 'outline'}
                   onClick={() => setStatusFilter(st)}
                 >
                   {st}
                 </Button>
               ))}
+              </div>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto rounded-md border">
+          <div className="overflow-x-auto rounded-xl border">
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-slate-50/90 dark:bg-muted/40">
                 <TableRow>
-                  <TableHead>Driver &amp; Vehicle</TableHead>
-                  <TableHead>Room &amp; Guest</TableHead>
-                  <TableHead>Trip &amp; Route</TableHead>
-                  <TableHead>Dispatch</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableHead className="font-semibold text-foreground">Driver</TableHead>
+                  <TableHead className="font-semibold text-foreground">Client &amp; Room</TableHead>
+                  <TableHead className="font-semibold text-foreground">Route</TableHead>
+                  <TableHead className="text-center font-semibold text-foreground">Fare</TableHead>
+                  <TableHead className="font-semibold text-foreground">Schedule</TableHead>
+                  <TableHead className="text-center font-semibold text-foreground">Status</TableHead>
+                  <TableHead className="text-center font-semibold text-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredTrips.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="py-8 text-center text-sm text-muted-foreground"
                     >
                       No driver trips found.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredTrips.map((trip) => (
+                  filteredTrips.map((trip) => {
+                    const driverPhone = getDriverPhone(trip);
+                    return (
                     <TableRow key={trip.id}>
-                      <TableCell>
-                        <div className="font-semibold">{trip.driverName}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {trip.vehicleInfo}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1.5 font-semibold">
-                          <Badge variant="secondary" className="text-[11px]">
-                            <BedDouble className="mr-1 size-3" />
-                            Room {trip.roomNumber}
-                          </Badge>
-                          <span>{trip.guestName}</span>
-                        </div>
-                        {trip.guestPhone && (
-                          <div className="mt-0.5 text-xs text-muted-foreground">
-                            {trip.guestPhone}
+                      <TableCell className="border-r border-border/50 text-left align-middle whitespace-nowrap">
+                        <div className="flex flex-col items-start text-left">
+                          <div className="text-xs font-bold text-foreground">
+                            {trip.vehicleInfo || '—'}
                           </div>
-                        )}
+                          <div className="mt-0.5 text-xs font-semibold text-foreground">
+                            {trip.driverName}
+                          </div>
+                          {driverPhone && (
+                            <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                              <Phone className="size-3" />
+                              {driverPhone}
+                            </div>
+                          )}
+                        </div>
                       </TableCell>
-                      <TableCell className="min-w-[240px] max-w-sm whitespace-normal">
-                        <Badge variant="outline" className="mb-1 text-[10px]">
-                          {trip.tripType}
-                        </Badge>
-                        <div className="flex items-start gap-1 text-xs">
-                          <MapPin className="mt-0.5 size-3 shrink-0 text-primary" />
-                          <span>
-                            {trip.pickupLocation} → {trip.dropLocation}
-                          </span>
+                      <TableCell className="text-left align-middle whitespace-nowrap">
+                        <div className="flex flex-col items-start text-left">
+                          <div className="text-xs font-medium text-muted-foreground">
+                            Room {trip.roomNumber}
+                          </div>
+                          <div className="mt-0.5 text-xs font-bold text-foreground">
+                            {trip.guestName}
+                          </div>
+                          {trip.guestPhone && (
+                            <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                              <Phone className="size-3" />
+                              {trip.guestPhone}
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="min-w-[230px] max-w-[320px] align-middle whitespace-normal">
+                        <div className="space-y-0.5 text-xs">
+                          <div className="flex items-start gap-1">
+                            <span className="shrink-0 font-semibold text-emerald-600 dark:text-emerald-400">
+                              Pickup:
+                            </span>
+                            <span className="line-clamp-1 text-foreground">
+                              {trip.pickupLocation}
+                            </span>
+                          </div>
+                          <div className="flex items-start gap-1">
+                            <span className="shrink-0 font-semibold text-rose-600 dark:text-rose-400">
+                              Drop:
+                            </span>
+                            <span className="line-clamp-1 text-foreground">
+                              {trip.dropLocation}
+                            </span>
+                          </div>
                         </div>
                         {trip.notes && (
-                          <p className="mt-0.5 text-[11px] text-muted-foreground">
-                            {trip.notes}
+                          <p className="mt-1 text-[11px] text-muted-foreground">
+                            Note: {trip.notes}
                           </p>
                         )}
                       </TableCell>
-                      <TableCell className="text-xs whitespace-nowrap">
-                        <div className="font-medium">
-                          {formatFullDate(trip.tripDate)}
+                      <TableCell className="text-center align-middle whitespace-nowrap">
+                        {trip.isFree === false && Number(trip.amount) > 0 ? (
+                          <div className="flex flex-col items-center gap-1">
+                            <span className="inline-flex items-center rounded-lg bg-amber-100/90 px-3 py-1 font-mono text-xs font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                              {formatINR(trip.amount)}
+                            </span>
+                            <span className="text-[11px] text-muted-foreground">
+                              {trip.paymentMode || 'Cash'}
+                              {trip.transactionId ? ` (${trip.transactionId})` : ''}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center rounded-lg bg-emerald-100/80 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                            Free
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="align-middle text-xs whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                          <Calendar className="size-3.5 text-muted-foreground" />
+                          <span>{formatFullDate(trip.tripDate)}</span>
                         </div>
-                        <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                          <Clock className="size-3" />
-                          {trip.dispatchTime}
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                          <Clock className="size-3.5" />
+                          <span>{trip.dispatchTime}</span>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={TRIP_STATUS_BADGE[trip.status] || ''}
-                        >
-                          {trip.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex flex-wrap justify-end gap-1">
-                          {onEditTrip && (
-                            <Button
-                              size="xs"
-                              variant="outline"
-                              onClick={() => onEditTrip(trip)}
-                              className="gap-1"
-                            >
-                              <Pencil className="size-3" />
-                              Edit
-                            </Button>
-                          )}
-                          {onDeleteTrip && (
-                            <Button
-                              size="xs"
-                              variant="outline"
-                              onClick={() => onDeleteTrip(trip)}
-                              className="gap-1 border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400"
-                            >
-                              <Trash2 className="size-3" />
-                              Delete
-                            </Button>
-                          )}
+                      <TableCell className="text-center align-middle whitespace-nowrap">
+                        <div className="flex flex-col items-center gap-1">
+                          <Badge
+                            variant="outline"
+                            className={`gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${TRIP_STATUS_BADGE[trip.status] || ''}`}
+                          >
+                            {trip.status === 'Completed' && (
+                              <Check className="size-3" />
+                            )}
+                            {trip.status}
+                          </Badge>
                           {trip.status === 'En Route' && (
                             <Button
                               size="xs"
@@ -498,6 +642,7 @@ export default function DriverDispatchView({
                               onClick={() =>
                                 onUpdateTripStatus(trip.id, 'Picked Up')
                               }
+                              className="h-6 px-2 text-[10px]"
                             >
                               Mark Picked Up
                             </Button>
@@ -508,14 +653,51 @@ export default function DriverDispatchView({
                               onClick={() =>
                                 onUpdateTripStatus(trip.id, 'Completed')
                               }
+                              className="h-6 px-2 text-[10px]"
                             >
                               Complete
                             </Button>
                           )}
                         </div>
                       </TableCell>
+                      <TableCell className="text-center align-middle whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleOpenShare(trip)}
+                            className="h-8 gap-1.5 rounded-lg border-border/80 px-3 text-xs font-medium text-foreground hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40"
+                          >
+                            <Share2 className="size-3.5 text-emerald-600" />
+                            Share
+                          </Button>
+                          {onEditTrip && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => onEditTrip(trip)}
+                              className="h-8 gap-1.5 rounded-lg border-border/80 px-3 text-xs font-medium"
+                            >
+                              <Pencil className="size-3.5" />
+                              Edit
+                            </Button>
+                          )}
+                          {onDeleteTrip && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => onDeleteTrip(trip)}
+                              className="h-8 w-8 rounded-lg border-rose-200 p-0 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400"
+                              aria-label="Delete trip"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
                     </TableRow>
-                  ))
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
@@ -526,7 +708,7 @@ export default function DriverDispatchView({
 
       {/* Dispatch Modal */}
       <Dialog open={isDispatchOpen} onOpenChange={setIsDispatchOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Dispatch Driver for Room Guest</DialogTitle>
             <DialogDescription>
@@ -672,6 +854,56 @@ export default function DriverDispatchView({
               />
             </div>
 
+            <div className="space-y-3 rounded-lg border bg-muted/30 p-3.5">
+              <label className="flex cursor-pointer items-center gap-2.5">
+                <Checkbox
+                  id="trip-is-free"
+                  checked={isFree}
+                  onCheckedChange={(checked) => {
+                    const nextFree = Boolean(checked);
+                    setIsFree(nextFree);
+                    if (nextFree) setTripAmount('');
+                  }}
+                />
+                <div className="space-y-0.5">
+                  <span className="text-xs font-semibold">
+                    Free / Complimentary Service
+                  </span>
+                  <p className="text-[11px] text-muted-foreground">
+                    Uncheck if this ride is chargeable and should be added to the room bill.
+                  </p>
+                </div>
+              </label>
+
+              {!isFree && (
+                <div className="space-y-3 pt-1">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="trip-amount" className="text-xs">
+                      Driver / Cab Charge Amount (₹) *
+                    </Label>
+                    <Input
+                      id="trip-amount"
+                      type="number"
+                      min={1}
+                      step={1}
+                      required={!isFree}
+                      value={tripAmount}
+                      onChange={(e) => setTripAmount(e.target.value)}
+                      placeholder="Enter cab charge amount (e.g. 500)"
+                    />
+                  </div>
+                  <PaymentModeFields
+                    paymentMode={paymentMode}
+                    transactionId={transactionId}
+                    onChangeMode={setPaymentMode}
+                    onChangeTransactionId={setTransactionId}
+                    compact
+                    idPrefix="trip-pay"
+                  />
+                </div>
+              )}
+            </div>
+
             <DialogFooter>
               <Button
                 type="button"
@@ -683,6 +915,80 @@ export default function DriverDispatchView({
               <Button type="submit">Confirm Dispatch</Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* WhatsApp Driver Card Share Modal */}
+      <Dialog
+        open={Boolean(shareTrip)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShareTrip(null);
+            setShareCard(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <MessageCircle className="size-4 text-emerald-600" />
+              Share Driver Allocation Card
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Send this visual pass on WhatsApp with caption:{' '}
+              <span className="font-semibold text-foreground">
+                {pmsSettings?.hotelName || 'Hotel Delta Dream'} - Driver Allocated
+              </span>
+            </DialogDescription>
+          </DialogHeader>
+
+          {shareCard?.dataUrl && (
+            <div className="overflow-hidden rounded-xl border bg-muted/30 p-2">
+              <img
+                src={shareCard.dataUrl}
+                alt="Driver Allocation Card"
+                className="mx-auto max-h-[420px] w-auto rounded-lg object-contain shadow-xs"
+              />
+            </div>
+          )}
+
+          <DialogFooter className="flex-wrap gap-2 sm:justify-between">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleCopyCardImage}
+                className="gap-1.5 text-xs"
+              >
+                {copiedCard ? (
+                  <Check className="size-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="size-3.5" />
+                )}
+                {copiedCard ? 'Copied!' : 'Copy Image'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleDownloadCard}
+                className="gap-1.5 text-xs"
+              >
+                <Download className="size-3.5" />
+                Download
+              </Button>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleShareWhatsApp}
+              className="gap-1.5 bg-emerald-600 text-xs text-white hover:bg-emerald-700"
+            >
+              <MessageCircle className="size-3.5" />
+              Share on WhatsApp
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

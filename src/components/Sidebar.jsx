@@ -4,6 +4,7 @@ import {
   Grid3X3,
   BookOpenCheck,
   BarChart3,
+  FileSpreadsheet,
   Building2,
   RefreshCw,
   ShieldCheck,
@@ -18,6 +19,7 @@ import {
   MessageSquareHeart,
   GitBranch,
   UserCog,
+  Package,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -64,11 +66,6 @@ const NAV_ITEMS = [
     label: 'Bookings List',
     icon: BookOpenCheck,
   },
-  {
-    id: 'analytics',
-    label: 'Analytics & Reports',
-    icon: BarChart3,
-  },
 ];
 
 const DRIVER_ITEMS = [
@@ -99,6 +96,11 @@ const DINING_ITEMS = [
 
 const OPERATIONS_ITEMS = [
   {
+    id: 'store-room',
+    label: 'Store Room',
+    icon: Package,
+  },
+  {
     id: 'staff',
     label: 'Staff & Attendance',
     icon: Users,
@@ -117,11 +119,6 @@ const OPERATIONS_ITEMS = [
 
 const ADMIN_SYSTEM_ITEMS = [
   {
-    id: 'dataflow',
-    label: 'Data Flow & Schema',
-    icon: GitBranch,
-  },
-  {
     id: 'users',
     label: 'Users & Access',
     icon: UserCog,
@@ -130,6 +127,27 @@ const ADMIN_SYSTEM_ITEMS = [
     id: 'settings',
     label: 'Settings & Channels',
     icon: Settings,
+  },
+];
+
+const REPORT_DETAILS = [
+  {
+    id: 'analytics',
+    label: 'Analytics & Reports',
+    icon: BarChart3,
+  },
+  {
+    id: 'reports',
+    label: 'Reports & Export',
+    icon: FileSpreadsheet,
+  },
+];
+
+const DEVELOPER_ITEMS = [
+  {
+    id: 'dataflow',
+    label: 'Data Flow & Schema',
+    icon: GitBranch,
   },
 ];
 
@@ -238,6 +256,8 @@ export default function AppSidebar({
           { label: 'Cafeteria & Dining', items: DINING_ITEMS },
           { label: 'Operations & Support', items: OPERATIONS_ITEMS },
           { label: 'Admin & System', items: ADMIN_SYSTEM_ITEMS },
+          { label: 'Reports Details', items: REPORT_DETAILS },
+          { label: 'Developer Options', items: DEVELOPER_ITEMS },
         ].map((group) => {
           const visibleItems = group.items.filter(
             (item) =>

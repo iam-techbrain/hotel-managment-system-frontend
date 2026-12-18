@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import PaymentModeFields from '@/components/PaymentModeFields';
 import {
   Select,
   SelectContent,
@@ -116,6 +117,8 @@ export default function RoomBookingModal({
   const [sourceLabel, setSourceLabel] = useState('Walk-in');
   const [bookingStatus, setBookingStatus] = useState('Checked-In');
   const [paymentStatus, setPaymentStatus] = useState('Paid');
+  const [paymentMode, setPaymentMode] = useState('Cash');
+  const [transactionId, setTransactionId] = useState('');
   const [guests, setGuests] = useState([createEmptyGuest()]);
   const [concession, setConcession] = useState('');
   const [notes, setNotes] = useState('');
@@ -136,6 +139,8 @@ export default function RoomBookingModal({
       setSourceLabel('Walk-in');
       setBookingStatus('Checked-In');
       setPaymentStatus('Paid');
+      setPaymentMode('Cash');
+      setTransactionId('');
       setGuests([createEmptyGuest()]);
       setConcession('');
       setNotes('');
@@ -147,7 +152,7 @@ export default function RoomBookingModal({
 
   const handleGuestsCountChange = (rawVal) => {
     const parsed = parseInt(rawVal, 10);
-    const count = Number.isNaN(parsed) ? 1 : Math.min(4, Math.max(1, parsed));
+    const count = Number.isNaN(parsed) ? 1 : Math.min(2, Math.max(1, parsed));
     setGuests((prev) => {
       if (prev.length === count) return prev;
       if (prev.length < count) {
@@ -252,6 +257,8 @@ export default function RoomBookingModal({
       amount: estimatedTotal,
       status: bookingStatus,
       paymentStatus,
+      paymentMode,
+      transactionId: transactionId.trim(),
       sourceLabel,
       notes: notes.trim(),
     });
@@ -260,24 +267,24 @@ export default function RoomBookingModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto p-0 sm:max-w-lg">
-        <DialogHeader className="border-b bg-muted/30 px-6 py-4 pr-12">
+      <DialogContent className="max-h-[92vh] max-w-[calc(100vw-1rem)] overflow-y-auto overflow-x-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="border-b bg-muted/30 px-4 py-3.5 pr-14 sm:px-6 sm:py-4">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <UserPlus className="size-5" />
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+              <UserPlus className="size-4" />
             </div>
             <div className="text-left">
-              <DialogTitle className="text-base">
+              <DialogTitle className="text-sm font-semibold">
                 New Walk-in / Room Booking
               </DialogTitle>
-              <DialogDescription className="text-xs">
+              <DialogDescription className="text-[11px]">
                 Assigns guest room immediately &amp; syncs inventory across OTAs
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleRoomSubmit} className="space-y-4 px-6 py-5">
+        <form onSubmit={handleRoomSubmit} className="min-w-0 space-y-3.5 px-4 py-4 sm:px-6 sm:py-5">
           {error && (
             <Alert variant="destructive">
               <AlertCircle className="size-4" />
@@ -296,10 +303,10 @@ export default function RoomBookingModal({
             </Alert>
           ) : (
             <>
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label
                   htmlFor="booking-room"
-                  className="flex items-center gap-1.5 text-xs"
+                  className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground"
                 >
                   <BedDouble className="size-3.5 text-primary" />
                   <span>
@@ -307,12 +314,12 @@ export default function RoomBookingModal({
                   </span>
                 </Label>
                 <Select value={roomNumber} onValueChange={setRoomNumber}>
-                  <SelectTrigger id="booking-room" className="w-full">
+                  <SelectTrigger id="booking-room" className="h-8 w-full min-w-0 text-xs">
                     <SelectValue placeholder="Choose a room" />
                   </SelectTrigger>
                   <SelectContent>
                     {availableRooms.map((room) => (
-                      <SelectItem key={room.id} value={room.number}>
+                      <SelectItem key={room.id} value={room.number} className="text-xs">
                         Room {room.number} — {room.type} ({room.floor}) •{' '}
                         {formatINR(room.pricePerNight)}/night
                       </SelectItem>
@@ -321,24 +328,25 @@ export default function RoomBookingModal({
                 </Select>
               </div>
 
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                <div className="space-y-1.5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0 space-y-1.5">
                   <Label
                     htmlFor="checkin-date"
-                    className="flex items-center gap-1 text-xs"
+                    className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground"
                   >
                     <Calendar className="size-3 text-muted-foreground" />
                     <span>Check-in Date</span>
                   </Label>
-                  <div className="flex gap-2">
+                  <div className="flex min-w-0 gap-2">
                     <Input
                       id="checkin-date"
                       type="date"
                       value={checkIn}
                       onChange={(e) => setCheckIn(e.target.value)}
+                      className="h-8 min-w-0 flex-1 text-xs"
                     />
                     <Select value={checkInTime} onValueChange={setCheckInTime}>
-                      <SelectTrigger className="w-28 text-xs">
+                      <SelectTrigger className="h-8 w-[104px] shrink-0 text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -352,27 +360,28 @@ export default function RoomBookingModal({
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="min-w-0 space-y-1.5">
                   <Label
                     htmlFor="checkout-date"
-                    className="flex items-center gap-1 text-xs"
+                    className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground"
                   >
                     <Calendar className="size-3 text-muted-foreground" />
                     <span>Check-out Date</span>
                   </Label>
-                  <div className="flex gap-2">
+                  <div className="flex min-w-0 gap-2">
                     <Input
                       id="checkout-date"
                       type="date"
                       value={checkOut}
                       min={checkIn}
                       onChange={(e) => setCheckOut(e.target.value)}
+                      className="h-8 min-w-0 flex-1 text-xs"
                     />
                     <Select
                       value={checkOutTime}
                       onValueChange={setCheckOutTime}
                     >
-                      <SelectTrigger className="w-28 text-xs">
+                      <SelectTrigger className="h-8 w-[104px] shrink-0 text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -387,15 +396,15 @@ export default function RoomBookingModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="booking-source" className="text-xs">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0 space-y-1.5">
+                  <Label htmlFor="booking-source" className="text-[11px] font-medium text-muted-foreground">
                     Booking Source
                   </Label>
                   <Select value={sourceLabel} onValueChange={setSourceLabel}>
                     <SelectTrigger
                       id="booking-source"
-                      className="w-full text-xs"
+                      className="h-8 w-full text-xs"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -409,8 +418,8 @@ export default function RoomBookingModal({
                   </Select>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="booking-status" className="text-xs">
+                <div className="min-w-0 space-y-1.5">
+                  <Label htmlFor="booking-status" className="text-[11px] font-medium text-muted-foreground">
                     Check-in Status
                   </Label>
                   <Select
@@ -419,7 +428,7 @@ export default function RoomBookingModal({
                   >
                     <SelectTrigger
                       id="booking-status"
-                      className="w-full text-xs"
+                      className="h-8 w-full text-xs"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -435,16 +444,21 @@ export default function RoomBookingModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="payment-status" className="text-xs">
+                  <Label htmlFor="payment-status" className="text-[11px] font-medium text-muted-foreground">
                     Payment Status
                   </Label>
                   <Select
                     value={paymentStatus}
-                    onValueChange={setPaymentStatus}
+                    onValueChange={(val) => {
+                      setPaymentStatus(val);
+                      if (val !== 'Paid') {
+                        setConcession('0');
+                      }
+                    }}
                   >
                     <SelectTrigger
                       id="payment-status"
-                      className="w-full text-xs"
+                      className="h-8 w-full text-xs"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -460,8 +474,8 @@ export default function RoomBookingModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="guests-count-stepper" className="text-xs">
-                    Guests (Max 4)
+                  <Label htmlFor="guests-count-stepper" className="text-[11px] font-medium text-muted-foreground">
+                    Guests (Max 2)
                   </Label>
                   <div
                     id="guests-count-stepper"
@@ -486,9 +500,9 @@ export default function RoomBookingModal({
                       variant="ghost"
                       size="icon-xs"
                       onClick={() => handleGuestsCountChange(guestsCount + 1)}
-                      disabled={guestsCount >= 4}
+                      disabled={guestsCount >= 2}
                       aria-label="Add guest"
-                      title="Add guest (Max 4)"
+                      title="Add guest (Max 2)"
                     >
                       <Plus className="size-3.5" />
                     </Button>
@@ -504,14 +518,14 @@ export default function RoomBookingModal({
                   </span>
                   <div className="flex items-center gap-2">
                     <Badge variant="secondary" className="text-[11px]">
-                      {guestsCount} / 4 {guestsCount === 1 ? 'Guest' : 'Guests'}
+                      {guestsCount} / 2 {guestsCount === 1 ? 'Guest' : 'Guests'}
                     </Badge>
                     <Button
                       type="button"
                       variant="outline"
                       size="xs"
                       onClick={() => handleGuestsCountChange(guestsCount + 1)}
-                      disabled={guestsCount >= 4}
+                      disabled={guestsCount >= 2}
                       className="h-6 gap-1 text-[11px]"
                     >
                       <Plus className="size-3" />
@@ -653,25 +667,28 @@ export default function RoomBookingModal({
                 })}
               </div>
 
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="booking-concession" className="text-xs">
-                    Concession / Discount (₹)
-                  </Label>
-                  <Input
-                    id="booking-concession"
-                    type="number"
-                    min={0}
-                    max={baseRoomTotal || undefined}
-                    step={50}
-                    value={concession}
-                    onChange={(e) => setConcession(e.target.value)}
-                    placeholder="Enter concession amount"
-                  />
-                </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {paymentStatus === 'Paid' && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="booking-concession" className="text-[11px] font-medium text-muted-foreground">
+                      Concession / Discount (₹)
+                    </Label>
+                    <Input
+                      id="booking-concession"
+                      type="number"
+                      min={0}
+                      max={baseRoomTotal || undefined}
+                      step={50}
+                      value={concession}
+                      onChange={(e) => setConcession(e.target.value)}
+                      placeholder="Enter concession amount"
+                      className="h-8 text-xs"
+                    />
+                  </div>
+                )}
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="booking-notes" className="text-xs">
+                <div className={`space-y-1.5 ${paymentStatus !== 'Paid' ? 'sm:col-span-2' : ''}`}>
+                  <Label htmlFor="booking-notes" className="text-[11px] font-medium text-muted-foreground">
                     Front Desk Notes (Optional)
                   </Label>
                   <Input
@@ -680,8 +697,22 @@ export default function RoomBookingModal({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Enter notes"
+                    className="h-8 text-xs"
                   />
                 </div>
+
+                {paymentStatus === 'Paid' && (
+                  <div className="sm:col-span-2 rounded-lg border bg-muted/20 p-3">
+                    <PaymentModeFields
+                      paymentMode={paymentMode}
+                      transactionId={transactionId}
+                      onChangeMode={setPaymentMode}
+                      onChangeTransactionId={setTransactionId}
+                      compact
+                      idPrefix="rb-pay"
+                    />
+                  </div>
+                )}
               </div>
 
               {selectedRoom && (

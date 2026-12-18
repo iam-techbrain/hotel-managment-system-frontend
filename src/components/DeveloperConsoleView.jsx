@@ -19,6 +19,9 @@ import {
   Check,
   Table2,
   ChevronsUpDown,
+  Lock,
+  Unlock,
+  Eraser,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { hotelApi } from '@/lib/api';
@@ -137,7 +140,8 @@ function formatPossibleTimestamp(colName, val) {
   return null;
 }
 
-function tryPrettyJson(val) {
+function tryParseJson(val) {
+  if (val && typeof val === 'object') return val;
   if (typeof val !== 'string') return null;
   const trimmed = val.trim();
   if (
@@ -147,10 +151,229 @@ function tryPrettyJson(val) {
     return null;
   }
   try {
-    return JSON.stringify(JSON.parse(trimmed), null, 2);
+    return JSON.parse(trimmed);
   } catch {
     return null;
   }
+}
+
+function tryPrettyJson(val) {
+  const parsed = tryParseJson(val);
+  return parsed ? JSON.stringify(parsed, null, 2) : null;
+}
+
+function AppSettingsBreakdown({ rows }) {
+  const parsedData = useMemo(() => {
+    const scalarRows = [];
+    let storeItems = [];
+    let signatures = [];
+    let activeSignatureId = '';
+
+    rows.forEach((row) => {
+      const raw = row.value ?? row.data ?? row.settings ?? row.json;
+      const obj = tryParseJson(raw);
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+        if (Array.isArray(obj.storeItems)) storeItems = obj.storeItems;
+        if (Array.isArray(obj.signatures)) signatures = obj.signatures;
+        if (obj.activeSignatureId) activeSignatureId = obj.activeSignatureId;
+
+        Object.entries(obj).forEach(([k, v]) => {
+          if (k === 'storeItems' || k === 'signatures') return;
+          scalarRows.push({
+            rowKey: row.key || row.id || row._rowid,
+            settingKey: k,
+            value:
+              v === null || v === undefined
+                ? '—'
+                : typeof v === 'object'
+                  ? JSON.stringify(v)
+                  : String(v),
+            type: Array.isArray(v) ? 'array' : typeof v,
+            updatedAt: row.updated_at || row.updatedAt || '',
+          });
+        });
+      }
+    });
+
+    return { scalarRows, storeItems, signatures, activeSignatureId };
+  }, [rows]);
+
+  if (
+    parsedData.scalarRows.length === 0 &&
+    parsedData.storeItems.length === 0 &&
+    parsedData.signatures.length === 0
+  ) {
+    return null;
+  }
+
+  return (
+    <div className="mt-6 space-y-5">
+      {parsedData.scalarRows.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-semibold">
+              App Settings — Clear Key-Value Breakdown ({parsedData.scalarRows.length})
+            </h4>
+            <Badge variant="secondary" className="text-[11px]">
+              Parsed from JSON
+            </Badge>
+          </div>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="text-[11px] uppercase">Setting Key</TableHead>
+                  <TableHead className="text-[11px] uppercase">Value</TableHead>
+                  <TableHead className="text-[11px] uppercase">Type</TableHead>
+                  <TableHead className="text-[11px] uppercase">Last Updated</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {parsedData.scalarRows.map((item) => (
+                  <TableRow key={`${item.rowKey}-${item.settingKey}`}>
+                    <TableCell className="font-mono text-xs font-semibold text-primary">
+                      {item.settingKey}
+                    </TableCell>
+                    <TableCell className="max-w-md break-all text-xs">
+                      {item.value}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-mono text-[10px]">
+                        {item.type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap font-mono text-[11px] text-muted-foreground">
+                      {item.updatedAt
+                        ? formatPossibleTimestamp('updated_at', item.updatedAt) ||
+                          item.updatedAt
+                        : '—'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
+
+      {parsedData.storeItems.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-semibold">
+              Store Room Items Table ({parsedData.storeItems.length})
+            </h4>
+            <Badge variant="secondary" className="text-[11px]">
+              app_settings.storeItems
+            </Badge>
+          </div>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="text-[11px] uppercase">ID</TableHead>
+                  <TableHead className="text-[11px] uppercase">Item Name</TableHead>
+                  <TableHead className="text-[11px] uppercase">Category</TableHead>
+                  <TableHead className="text-[11px] uppercase">Stock</TableHead>
+                  <TableHead className="text-[11px] uppercase">Min Alert</TableHead>
+                  <TableHead className="text-[11px] uppercase">Unit Price</TableHead>
+                  <TableHead className="text-[11px] uppercase">Location</TableHead>
+                  <TableHead className="text-[11px] uppercase">Updated At</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {parsedData.storeItems.map((it) => (
+                  <TableRow key={it.id}>
+                    <TableCell className="font-mono text-[11px]">{it.id}</TableCell>
+                    <TableCell className="text-xs font-semibold">{it.name}</TableCell>
+                    <TableCell className="text-xs">{it.category}</TableCell>
+                    <TableCell className="text-xs font-semibold">
+                      {it.quantity} {it.unit}
+                    </TableCell>
+                    <TableCell className="text-xs">{it.minStock}</TableCell>
+                    <TableCell className="font-mono text-xs">₹{it.unitPrice || 0}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {it.location || 'Main Store'}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap font-mono text-[11px] text-muted-foreground">
+                      {it.updatedAt
+                        ? formatPossibleTimestamp('updatedAt', it.updatedAt) ||
+                          it.updatedAt
+                        : '—'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
+
+      {parsedData.signatures.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-semibold">
+              Uploaded Bill Signatures ({parsedData.signatures.length})
+            </h4>
+            <Badge variant="secondary" className="text-[11px]">
+              app_settings.signatures
+            </Badge>
+          </div>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="text-[11px] uppercase">ID</TableHead>
+                  <TableHead className="text-[11px] uppercase">Label</TableHead>
+                  <TableHead className="text-[11px] uppercase">Status</TableHead>
+                  <TableHead className="text-[11px] uppercase">Added At</TableHead>
+                  <TableHead className="text-[11px] uppercase">Preview</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {parsedData.signatures.map((sig) => (
+                  <TableRow key={sig.id}>
+                    <TableCell className="font-mono text-[11px]">{sig.id}</TableCell>
+                    <TableCell className="text-xs font-semibold">{sig.label}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          sig.id === parsedData.activeSignatureId
+                            ? 'default'
+                            : 'outline'
+                        }
+                        className="text-[10px]"
+                      >
+                        {sig.id === parsedData.activeSignatureId
+                          ? 'Active on Bill'
+                          : 'Saved'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap font-mono text-[11px] text-muted-foreground">
+                      {sig.uploadedAt
+                        ? formatPossibleTimestamp('uploadedAt', sig.uploadedAt) ||
+                          sig.uploadedAt
+                        : '—'}
+                    </TableCell>
+                    <TableCell>
+                      {sig.dataUrl ? (
+                        <img
+                          src={sig.dataUrl}
+                          alt={sig.label}
+                          className="h-8 max-w-[120px] rounded border bg-white object-contain p-0.5"
+                        />
+                      ) : (
+                        '—'
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function DeveloperSidebar({
@@ -435,11 +658,37 @@ export default function DeveloperConsoleView({ user, pmsSettings, onLogout }) {
         toast.success(`Deleted row #${deleteTarget.rowid} from ${deleteTarget.table}`);
         loadTable(deleteTarget.table);
         loadOverviewAndRedis();
+      } else if (deleteTarget.kind === 'format-table') {
+        await hotelApi.formatDeveloperTable(deleteTarget.table);
+        toast.success(`Formatted table: ${deleteTarget.table}`);
+        loadTable(deleteTarget.table);
+        loadOverviewAndRedis();
       }
     } catch (err) {
       toast.error(err?.message || 'Operation failed');
     } finally {
       setDeleteTarget(null);
+    }
+  };
+
+  const lockedTables = useMemo(
+    () => (Array.isArray(overview?.lockedTables) ? overview.lockedTables : []),
+    [overview]
+  );
+  const isSelectedTableLocked = lockedTables.includes(selectedTable);
+
+  const handleToggleTableLock = async () => {
+    try {
+      const nextLocked = !isSelectedTableLocked;
+      const res = await hotelApi.setDeveloperTableLock(selectedTable, nextLocked);
+      setOverview((prev) =>
+        prev ? { ...prev, lockedTables: res.lockedTables || [] } : prev
+      );
+      toast.success(
+        `${selectedTable} ${nextLocked ? 'locked (read-only)' : 'unlocked'}`
+      );
+    } catch (err) {
+      toast.error(err?.message || 'Failed to update table lock');
     }
   };
 
@@ -811,6 +1060,10 @@ export default function DeveloperConsoleView({ user, pmsSettings, onLogout }) {
                     </Table>
                   </div>
                 )}
+
+                {selectedTable === 'app_settings' && filteredRows.length > 0 && (
+                  <AppSettingsBreakdown rows={filteredRows} />
+                )}
               </CardContent>
             </Card>
           )}
@@ -827,6 +1080,12 @@ export default function DeveloperConsoleView({ user, pmsSettings, onLogout }) {
                         {tableData.totalCount || tableData.rows?.length || 0} rows •{' '}
                         {tableData.columns?.length || 0} columns
                       </Badge>
+                      {isSelectedTableLocked && (
+                        <Badge variant="destructive" className="gap-1 text-[11px]">
+                          <Lock className="size-3" />
+                          Locked
+                        </Badge>
+                      )}
                     </CardTitle>
                     <CardDescription>
                       Showing {filteredRows.length} rows with full columns, timestamps &amp; JSON inspection
@@ -842,6 +1101,38 @@ export default function DeveloperConsoleView({ user, pmsSettings, onLogout }) {
                         className="h-8 pl-8 text-xs"
                       />
                     </div>
+                    <Button
+                      size="sm"
+                      variant={isSelectedTableLocked ? 'default' : 'outline'}
+                      onClick={handleToggleTableLock}
+                      className="h-8 gap-1.5 text-xs"
+                    >
+                      {isSelectedTableLocked ? (
+                        <>
+                          <Unlock className="size-3.5" />
+                          Unlock Table
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="size-3.5" />
+                          Lock Table
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setDeleteTarget({
+                          kind: 'format-table',
+                          table: selectedTable,
+                        })
+                      }
+                      className="h-8 gap-1.5 border-rose-200 text-xs text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400"
+                    >
+                      <Eraser className="size-3.5" />
+                      Format Table
+                    </Button>
                     <Button
                       size="sm"
                       variant="outline"
@@ -979,6 +1270,10 @@ export default function DeveloperConsoleView({ user, pmsSettings, onLogout }) {
                       </TableBody>
                     </Table>
                   </div>
+                )}
+
+                {selectedTable === 'app_settings' && filteredRows.length > 0 && (
+                  <AppSettingsBreakdown rows={filteredRows} />
                 )}
               </CardContent>
             </Card>
@@ -1252,14 +1547,18 @@ export default function DeveloperConsoleView({ user, pmsSettings, onLogout }) {
             ? 'Flush All Redis Cache?'
             : deleteTarget?.kind === 'redis-key'
               ? 'Delete Redis Key?'
-              : 'Delete Database Row?'
+              : deleteTarget?.kind === 'format-table'
+                ? `Format Entire "${deleteTarget?.table}" Table?`
+                : 'Delete Database Row?'
         }
         description={
           deleteTarget?.kind === 'redis-flush'
             ? 'This will remove all cached entries in Redis.'
             : deleteTarget?.kind === 'redis-key'
               ? `Remove key "${deleteTarget.key}" from Redis?`
-              : `Permanently delete row #${deleteTarget?.rowid} from ${deleteTarget?.table}?`
+              : deleteTarget?.kind === 'format-table'
+                ? `This will permanently delete ALL rows from "${deleteTarget?.table}". This action cannot be undone.`
+                : `Permanently delete row #${deleteTarget?.rowid} from ${deleteTarget?.table}?`
         }
         confirmLabel="Confirm"
         onConfirm={handleConfirmDelete}

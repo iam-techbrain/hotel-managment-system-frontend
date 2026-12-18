@@ -80,6 +80,27 @@ export const hotelApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  createBulkBooking: (payload) =>
+    request('/bookings/bulk', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getGroupPayments: (groupId = '') =>
+    request(
+      groupId
+        ? `/bookings/group-payments?groupId=${encodeURIComponent(groupId)}`
+        : '/bookings/group-payments'
+    ),
+  addGroupPayment: (payload) =>
+    request('/bookings/group-payments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateGroupStatus: (groupId, payload) =>
+    request(`/bookings/group/${encodeURIComponent(groupId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
   checkInBooking: (id) =>
     request(`/bookings/${encodeURIComponent(id)}/check-in`, {
       method: 'PATCH',
@@ -92,9 +113,10 @@ export const hotelApi = {
     request(`/bookings/${encodeURIComponent(id)}/cancel`, {
       method: 'PATCH',
     }),
-  payBooking: (id) =>
+  payBooking: (id, paymentDetails = {}) =>
     request(`/bookings/${encodeURIComponent(id)}/pay`, {
       method: 'PATCH',
+      body: JSON.stringify(paymentDetails),
     }),
   updateBooking: (id, payload) =>
     request(`/bookings/${encodeURIComponent(id)}`, {
@@ -179,10 +201,15 @@ export const hotelApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  updateOrderStatus: (id, status, paymentStatus) =>
+  updateOrderStatus: (id, status, paymentStatus, paymentMode, transactionId) =>
     request(`/dining/orders/${encodeURIComponent(id)}/status`, {
       method: 'PATCH',
-      body: JSON.stringify({ status, paymentStatus }),
+      body: JSON.stringify({
+        status,
+        paymentStatus,
+        paymentMode,
+        transactionId,
+      }),
     }),
   updateOrder: (id, payload) =>
     request(`/dining/orders/${encodeURIComponent(id)}`, {
@@ -256,6 +283,27 @@ export const hotelApi = {
       body: JSON.stringify(payload),
     }),
 
+  getStoreItems: () => request('/store-items'),
+  createStoreItem: (payload) =>
+    request('/store-items', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateStoreItem: (id, payload) =>
+    request(`/store-items/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  adjustStoreStock: (id, delta) =>
+    request(`/store-items/${encodeURIComponent(id)}/adjust`, {
+      method: 'PATCH',
+      body: JSON.stringify({ delta }),
+    }),
+  deleteStoreItem: (id) =>
+    request(`/store-items/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
   login: async (credentials) => {
     const data = await request('/auth/login', {
       method: 'POST',
@@ -298,5 +346,14 @@ export const hotelApi = {
   deleteDeveloperRow: (table, rowid) =>
     request(`/developer/tables/${encodeURIComponent(table)}/${rowid}`, {
       method: 'DELETE',
+    }),
+  setDeveloperTableLock: (table, locked) =>
+    request(`/developer/tables/${encodeURIComponent(table)}/lock`, {
+      method: 'POST',
+      body: JSON.stringify({ locked }),
+    }),
+  formatDeveloperTable: (table) =>
+    request(`/developer/tables/${encodeURIComponent(table)}/format`, {
+      method: 'POST',
     }),
 };

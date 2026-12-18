@@ -9,10 +9,12 @@ export const VALID_TABS = [
   'rooms',
   'bookings',
   'analytics',
+  'reports',
   'driver-allocation',
   'drivers',
   'dining',
   'dining-menu',
+  'store-room',
   'staff',
   'complaints',
   'feedback',
@@ -109,17 +111,17 @@ export function getAllowedTabs(user) {
     return ['drivers', 'staff', 'complaints', 'feedback', ...legalTabs];
   }
   if (role === 'chef') {
-    return ['dining', 'dining-menu', 'staff', 'complaints', 'feedback', ...legalTabs];
+    return ['dining', 'dining-menu', 'store-room', 'staff', 'complaints', 'feedback', ...legalTabs];
   }
   if (role === 'waiter') {
-    return ['dining', 'staff', 'complaints', 'feedback', ...legalTabs];
+    return ['dining', 'store-room', 'staff', 'complaints', 'feedback', ...legalTabs];
   }
   if (
     role === 'housekeeping' ||
     role === 'maintenance' ||
     role === 'security'
   ) {
-    return ['rooms', 'complaints', 'staff', 'feedback', ...legalTabs];
+    return ['rooms', 'store-room', 'complaints', 'staff', 'feedback', ...legalTabs];
   }
   return VALID_TABS.filter(
     (t) => t !== 'settings' && t !== 'users' && t !== 'developer'
@@ -213,6 +215,8 @@ export const useHotelStore = create((set, get) => ({
   complaints: [],
   feedbacks: [],
   channels: [],
+  storeItems: [],
+  groupPayments: [],
 
   // UI Setters
   setDateFilter: (dateFilter) => set({ dateFilter }),
@@ -294,6 +298,8 @@ export const useHotelStore = create((set, get) => ({
         apiComplaints,
         apiFeedbacks,
         apiChannels,
+        apiStoreItems,
+        apiGroupPayments,
       ] = await Promise.all([
         hotelApi.getRooms(),
         hotelApi.getBookings(),
@@ -304,6 +310,8 @@ export const useHotelStore = create((set, get) => ({
         hotelApi.getComplaints(),
         hotelApi.getFeedbacks(),
         hotelApi.getChannels(),
+        hotelApi.getStoreItems().catch(() => []),
+        hotelApi.getGroupPayments().catch(() => []),
       ]);
 
       set({
@@ -320,6 +328,8 @@ export const useHotelStore = create((set, get) => ({
         complaints: Array.isArray(apiComplaints) ? apiComplaints : [],
         feedbacks: Array.isArray(apiFeedbacks) ? apiFeedbacks : [],
         channels: Array.isArray(apiChannels) ? apiChannels : [],
+        storeItems: Array.isArray(apiStoreItems) ? apiStoreItems : [],
+        groupPayments: Array.isArray(apiGroupPayments) ? apiGroupPayments : [],
         pmsSettings: mergedSettings,
       });
     } catch (err) {
@@ -464,6 +474,57 @@ export const useHotelStore = create((set, get) => ({
       // Keep local update if offline
     }
     toast.success('Settings saved');
+  },
+
+  addStoreItem: async (payload) => {
+    try {
+      const created = await hotelApi.createStoreItem(payload);
+      set((state) => ({
+        storeItems: [created, ...state.storeItems],
+      }));
+      toast.success(`Added "${created.name}" to Store Room`);
+    } catch (err) {
+      toast.error(err?.message || 'Failed to add store item');
+    }
+  },
+
+  updateStoreItem: async (id, updates) => {
+    try {
+      const updated = await hotelApi.updateStoreItem(id, updates);
+      set((state) => ({
+        storeItems: state.storeItems.map((it) =>
+          it.id === id ? updated : it
+        ),
+      }));
+      toast.success('Store item updated');
+    } catch (err) {
+      toast.error(err?.message || 'Failed to update store item');
+    }
+  },
+
+  adjustStoreStock: async (id, delta) => {
+    try {
+      const updated = await hotelApi.adjustStoreStock(id, delta);
+      set((state) => ({
+        storeItems: state.storeItems.map((it) =>
+          it.id === id ? updated : it
+        ),
+      }));
+    } catch (err) {
+      toast.error(err?.message || 'Failed to adjust stock');
+    }
+  },
+
+  deleteStoreItem: async (item) => {
+    try {
+      await hotelApi.deleteStoreItem(item.id);
+      set((state) => ({
+        storeItems: state.storeItems.filter((it) => it.id !== item.id),
+      }));
+      toast.success(`Removed "${item.name}" from Store Room`);
+    } catch (err) {
+      toast.error(err?.message || 'Failed to remove store item');
+    }
   },
 
   // Channel Distributor Actions (persisted in SQLite via /api/channels)
@@ -669,14 +730,84 @@ export const useHotelStore = create((set, get) => ({
     toast.info(`Room ${roomNumber} moved to Cleaning / Maintenance.`);
   },
 
-  togglePaymentStatus: (bookingId) => {
+  togglePaymentStatus: (bookingId, paymentDetails = {}) => {
     set((state) => ({
       bookings: state.bookings.map((b) =>
-        b.id === bookingId ? { ...b, paymentStatus: 'Paid' } : b
+        b.id === bookingId
+          ? {
+              ...b,
+              paymentStatus: 'Paid',
+              paymentMode: paymentDetails.paymentMode || b.paymentMode || 'Cash',
+              transactionId:
+                paymentDetails.transactionId !== undefined
+                  ? paymentDetails.transactionId
+                  : b.transactionId || '',
+            }
+          : b
       ),
     }));
-    hotelApi.payBooking(bookingId).catch(() => {});
+    hotelApi.payBooking(bookingId, paymentDetails).catch(() => {});
     toast.success(`Payment settled for booking #${bookingId}.`);
+  },
+
+  createBulkBooking: async (payload) => {
+    const res = await hotelApi.createBulkBooking(payload);
+    const createdBookings = Array.isArray(res?.bookings) ? res.bookings : [];
+    const bookedNums = new Set(createdBookings.map((b) => b.roomNumber));
+
+    set((state) => ({
+      bookings: [...createdBookings, ...state.bookings],
+      groupPayments: res?.initialPayment
+        ? [res.initialPayment, ...state.groupPayments]
+        : state.groupPayments,
+      rooms: state.rooms.map((r) => {
+        if (!bookedNums.has(r.number)) return r;
+        const match = createdBookings.find((b) => b.roomNumber === r.number);
+        return {
+          ...r,
+          status: match?.status === 'Confirmed' ? 'Reserved' : 'Occupied',
+          housekeepingNote: `${res.groupName} (${res.groupId})`,
+        };
+      }),
+    }));
+
+    toast.success(
+      `Bulk booking created: ${createdBookings.length} rooms (${res.groupId})`
+    );
+    return res;
+  },
+
+  addGroupPayment: async (payload) => {
+    const created = await hotelApi.addGroupPayment(payload);
+    set((state) => ({
+      groupPayments: [created, ...state.groupPayments],
+    }));
+    toast.success(`Group payment ₹${created.amount} recorded (${created.paymentMode})`);
+    return created;
+  },
+
+  updateGroupStatus: async (groupId, payload) => {
+    const updatedRows = await hotelApi.updateGroupStatus(groupId, payload);
+    const byId = new Map(updatedRows.map((b) => [b.id, b]));
+    const byRoom = new Map(updatedRows.map((b) => [b.roomNumber, b]));
+
+    set((state) => ({
+      bookings: state.bookings.map((b) => byId.get(b.id) || b),
+      rooms: state.rooms.map((r) => {
+        const match = byRoom.get(r.number);
+        if (!match) return r;
+        if (payload.status === 'Checked-In') {
+          return { ...r, status: 'Occupied', housekeepingNote: `Group Checked-In: ${match.groupName || match.guestName}` };
+        }
+        if (payload.status === 'Checked-Out') {
+          return { ...r, status: 'Cleaning/Maintenance', housekeepingNote: 'Group checkout complete — housekeeping queued' };
+        }
+        return r;
+      }),
+    }));
+
+    toast.success(`Group ${groupId} updated`);
+    return updatedRows;
   },
 
   createWalkInBooking: async (payload) => {
@@ -1072,7 +1203,13 @@ export const useHotelStore = create((set, get) => ({
     toast.success(`Order ${created.id} sent to kitchen (${created.orderFor}).`);
   },
 
-  updateDiningOrderStatus: async (orderId, status, paymentStatus) => {
+  updateDiningOrderStatus: async (
+    orderId,
+    status,
+    paymentStatus,
+    paymentMode,
+    transactionId
+  ) => {
     set((state) => ({
       diningOrders: state.diningOrders.map((o) =>
         o.id === orderId
@@ -1080,11 +1217,25 @@ export const useHotelStore = create((set, get) => ({
               ...o,
               status: status || o.status,
               paymentStatus: paymentStatus || o.paymentStatus,
+              paymentMode:
+                paymentMode !== undefined ? paymentMode : o.paymentMode || 'Cash',
+              transactionId:
+                transactionId !== undefined
+                  ? transactionId
+                  : o.transactionId || '',
             }
           : o
       ),
     }));
-    hotelApi.updateOrderStatus(orderId, status, paymentStatus).catch(() => {});
+    hotelApi
+      .updateOrderStatus(
+        orderId,
+        status,
+        paymentStatus,
+        paymentMode,
+        transactionId
+      )
+      .catch(() => {});
     toast.success(`Order ${orderId} updated.`);
   },
 

@@ -28,6 +28,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import PaymentModeFields from '@/components/PaymentModeFields';
 import {
   Select,
   SelectContent,
@@ -156,6 +157,8 @@ export default function NewBookingModal({
   const [sourceLabel, setSourceLabel] = useState('Walk-in');
   const [bookingStatus, setBookingStatus] = useState('Checked-In');
   const [paymentStatus, setPaymentStatus] = useState('Paid');
+  const [paymentMode, setPaymentMode] = useState('Cash');
+  const [transactionId, setTransactionId] = useState('');
   const [guests, setGuests] = useState([createEmptyGuest()]);
   const [concession, setConcession] = useState('');
   const [notes, setNotes] = useState('');
@@ -179,6 +182,8 @@ export default function NewBookingModal({
   const [hallAmount, setHallAmount] = useState(BANQUET_HALL.baseRatePerEvent);
   const [hallConcession, setHallConcession] = useState('');
   const [hallPaymentStatus, setHallPaymentStatus] = useState('Paid');
+  const [hallPaymentMode, setHallPaymentMode] = useState('Cash');
+  const [hallTransactionId, setHallTransactionId] = useState('');
   const [hallNotes, setHallNotes] = useState('');
 
   const [error, setError] = useState('');
@@ -205,6 +210,8 @@ export default function NewBookingModal({
       setSourceLabel('Walk-in');
       setBookingStatus('Checked-In');
       setPaymentStatus('Paid');
+      setPaymentMode('Cash');
+      setTransactionId('');
       setGuests([createEmptyGuest()]);
       setConcession('');
       setNotes('');
@@ -225,6 +232,8 @@ export default function NewBookingModal({
       );
       setHallConcession('');
       setHallPaymentStatus('Paid');
+      setHallPaymentMode('Cash');
+      setHallTransactionId('');
       setHallNotes('');
 
       setError('');
@@ -353,6 +362,8 @@ export default function NewBookingModal({
       amount: estimatedTotal,
       status: bookingStatus,
       paymentStatus,
+      paymentMode,
+      transactionId: transactionId.trim(),
       sourceLabel,
       notes: notes.trim(),
     });
@@ -429,6 +440,8 @@ export default function NewBookingModal({
       concession: appliedHallConcession,
       amount: finalHallTotal || BANQUET_HALL.baseRatePerEvent,
       paymentStatus: hallPaymentStatus,
+      paymentMode: hallPaymentMode,
+      transactionId: hallTransactionId.trim(),
       notes: hallNotes.trim(),
     });
     onClose();
@@ -694,6 +707,19 @@ export default function NewBookingModal({
                       </SelectContent>
                     </Select>
                   </div>
+
+                  {paymentStatus === 'Paid' && (
+                    <div className="sm:col-span-2">
+                      <PaymentModeFields
+                        paymentMode={paymentMode}
+                        transactionId={transactionId}
+                        onChangeMode={setPaymentMode}
+                        onChangeTransactionId={setTransactionId}
+                        compact
+                        idPrefix="room-pay"
+                      />
+                    </div>
+                  )}
 
                   <div className="space-y-1.5">
                     <Label htmlFor="guests-count-stepper" className="text-xs">
@@ -1399,6 +1425,17 @@ export default function NewBookingModal({
                 </Select>
               </div>
             </div>
+
+            {hallPaymentStatus === 'Paid' && (
+              <PaymentModeFields
+                paymentMode={hallPaymentMode}
+                transactionId={hallTransactionId}
+                onChangeMode={setHallPaymentMode}
+                onChangeTransactionId={setHallTransactionId}
+                compact
+                idPrefix="hall-pay"
+              />
+            )}
 
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div className="space-y-1.5">

@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import PaymentModeFields from '@/components/PaymentModeFields';
 import {
   Select,
   SelectContent,
@@ -107,6 +108,8 @@ export default function HallBookingModal({
   const [hallAmount, setHallAmount] = useState(BANQUET_HALL.baseRatePerEvent);
   const [hallConcession, setHallConcession] = useState('');
   const [hallPaymentStatus, setHallPaymentStatus] = useState('Paid');
+  const [hallPaymentMode, setHallPaymentMode] = useState('Cash');
+  const [hallTransactionId, setHallTransactionId] = useState('');
   const [hallNotes, setHallNotes] = useState('');
   const [error, setError] = useState('');
 
@@ -134,6 +137,8 @@ export default function HallBookingModal({
       );
       setHallConcession('');
       setHallPaymentStatus('Paid');
+      setHallPaymentMode('Cash');
+      setHallTransactionId('');
       setHallNotes('');
       setError('');
     }
@@ -222,6 +227,8 @@ export default function HallBookingModal({
       concession: appliedHallConcession,
       amount: finalHallTotal || BANQUET_HALL.baseRatePerEvent,
       paymentStatus: hallPaymentStatus,
+      paymentMode: hallPaymentMode,
+      transactionId: hallTransactionId.trim(),
       notes: hallNotes.trim(),
     });
     onClose();
@@ -670,6 +677,17 @@ export default function HallBookingModal({
               </Select>
             </div>
           </div>
+
+          {hallPaymentStatus === 'Paid' && (
+            <PaymentModeFields
+              paymentMode={hallPaymentMode}
+              transactionId={hallTransactionId}
+              onChangeMode={setHallPaymentMode}
+              onChangeTransactionId={setHallTransactionId}
+              compact
+              idPrefix="hb-pay"
+            />
+          )}
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div className="space-y-1.5">

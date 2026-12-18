@@ -11,6 +11,8 @@ import {
   KeyRound,
   Link2,
   Building2,
+  PenLine,
+  Upload,
 } from 'lucide-react';
 import {
   Card,
@@ -71,6 +73,142 @@ export default function SettingsView({
   const [webhookUrl, setWebhookUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
+  const [sigLabel, setSigLabel] = useState('Authorized Signatory');
+  const [isUploadingSig, setIsUploadingSig] = useState(false);
+
+  const [taxForm, setTaxForm] = useState({
+    gstRate: String(
+      Number(pmsSettings?.cgstRate ?? 6) + Number(pmsSettings?.sgstRate ?? 6)
+    ),
+    cgstRate: String(pmsSettings?.cgstRate ?? 6),
+    sgstRate: String(pmsSettings?.sgstRate ?? 6),
+    gstin: pmsSettings?.gstin || '29AABCD1234E1Z5',
+  });
+
+  useEffect(() => {
+    const cgst = Number(pmsSettings?.cgstRate ?? 6);
+    const sgst = Number(pmsSettings?.sgstRate ?? 6);
+    setTaxForm({
+      gstRate: String(Math.round((cgst + sgst) * 100) / 100),
+      cgstRate: String(cgst),
+      sgstRate: String(sgst),
+      gstin: pmsSettings?.gstin || '29AABCD1234E1Z5',
+    });
+  }, [pmsSettings]);
+
+  const handleTotalGstChange = (val) => {
+    const num = Math.max(0, Number(val) || 0);
+    const half = Math.round((num / 2) * 100) / 100;
+    setTaxForm((prev) => ({
+      ...prev,
+      gstRate: val,
+      cgstRate: String(half),
+      sgstRate: String(half),
+    }));
+  };
+
+  const handleSplitGstChange = (field, val) => {
+    setTaxForm((prev) => {
+      const next = { ...prev, [field]: val };
+      const c = Math.max(0, Number(next.cgstRate) || 0);
+      const s = Math.max(0, Number(next.sgstRate) || 0);
+      next.gstRate = String(Math.round((c + s) * 100) / 100);
+      return next;
+    });
+  };
+
+  const handleSaveTaxSettings = (e) => {
+    e.preventDefault();
+    const cgstRate = Math.max(0, Number(taxForm.cgstRate) || 0);
+    const sgstRate = Math.max(0, Number(taxForm.sgstRate) || 0);
+    const gstRate = Math.round((cgstRate + sgstRate) * 100) / 100;
+    onSaveSettings({
+      ...pmsSettings,
+      gstRate,
+      cgstRate,
+      sgstRate,
+      gstin: taxForm.gstin.trim(),
+    });
+    toast.success(`Tax settings saved (${gstRate}% GST = ${cgstRate}% CGST + ${sgstRate}% SGST)`);
+  };
+
+  const signatures = Array.isArray(pmsSettings?.signatures)
+    ? pmsSettings.signatures
+    : [];
+  const activeSignatureId = pmsSettings?.activeSignatureId || '';
+
+  const compressSignatureImage = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to read image file'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Invalid image file'));
+        img.onload = () => {
+          const maxWidth = 420;
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const handleSignatureUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload a valid PNG, JPG, or WebP signature image.');
+      return;
+    }
+    setIsUploadingSig(true);
+    try {
+      const dataUrl = await compressSignatureImage(file);
+      const newSig = {
+        id: `SIG-${Date.now()}`,
+        label: sigLabel.trim() || file.name.replace(/\.[^.]+$/, '') || 'Authorized Signatory',
+        dataUrl,
+        uploadedAt: new Date().toISOString().slice(0, 10),
+      };
+      const nextList = [newSig, ...signatures];
+      onSaveSettings({
+        ...pmsSettings,
+        signatures: nextList,
+        activeSignatureId: activeSignatureId || newSig.id,
+      });
+      toast.success('Signature uploaded & saved.');
+    } catch (err) {
+      toast.error(err?.message || 'Could not process signature image');
+    } finally {
+      setIsUploadingSig(false);
+    }
+  };
+
+  const handleToggleActiveSignature = (sigId) => {
+    const nextActiveId = activeSignatureId === sigId ? '' : sigId;
+    onSaveSettings({
+      ...pmsSettings,
+      activeSignatureId: nextActiveId,
+    });
+  };
+
+  const handleDeleteSignature = (sigId) => {
+    const nextList = signatures.filter((s) => s.id !== sigId);
+    const nextActiveId =
+      activeSignatureId === sigId ? nextList[0]?.id || '' : activeSignatureId;
+    onSaveSettings({
+      ...pmsSettings,
+      signatures: nextList,
+      activeSignatureId: nextActiveId,
+    });
+    toast.success('Signature removed.');
+  };
 
   const [branding, setBranding] = useState({
     hotelName: pmsSettings?.hotelName || 'Hotel Delta Dream',
@@ -500,10 +638,10 @@ export default function SettingsView({
               />
               <div className="space-y-0.5">
                 <p className="text-sm font-medium leading-none">
-                  Apply 12% GST by Default
+                  Apply {taxForm.gstRate || 12}% GST by Default
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Include 6% CGST + 6% SGST automatically on new tax invoices.
+                  Include {taxForm.cgstRate || 6}% CGST + {taxForm.sgstRate || 6}% SGST automatically on new tax invoices.
                 </p>
               </div>
             </label>
@@ -546,6 +684,222 @@ export default function SettingsView({
               </Select>
             </div>
           </div>
+
+          <form
+            onSubmit={handleSaveTaxSettings}
+            className="space-y-3 rounded-xl border bg-muted/25 p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold">
+                  GST / CGST / SGST Rate Configuration
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Total GST% daalte hi CGST &amp; SGST barabar split ho jayega (ya alag-alag edit karein).
+                </p>
+              </div>
+              <Badge variant="outline" className="font-mono text-xs">
+                {taxForm.gstRate || 0}% Total ({taxForm.cgstRate || 0}% + {taxForm.sgstRate || 0}%)
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+              <div className="space-y-1">
+                <Label htmlFor="tax-total-gst" className="text-xs">
+                  Total GST (%)
+                </Label>
+                <Input
+                  id="tax-total-gst"
+                  type="number"
+                  min={0}
+                  max={50}
+                  step="any"
+                  value={taxForm.gstRate}
+                  onChange={(e) => handleTotalGstChange(e.target.value)}
+                  className="h-9 text-xs font-semibold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="tax-cgst" className="text-xs">
+                  CGST (%)
+                </Label>
+                <Input
+                  id="tax-cgst"
+                  type="number"
+                  min={0}
+                  max={25}
+                  step="any"
+                  value={taxForm.cgstRate}
+                  onChange={(e) =>
+                    handleSplitGstChange('cgstRate', e.target.value)
+                  }
+                  className="h-9 text-xs font-semibold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="tax-sgst" className="text-xs">
+                  SGST (%)
+                </Label>
+                <Input
+                  id="tax-sgst"
+                  type="number"
+                  min={0}
+                  max={25}
+                  step="any"
+                  value={taxForm.sgstRate}
+                  onChange={(e) =>
+                    handleSplitGstChange('sgstRate', e.target.value)
+                  }
+                  className="h-9 text-xs font-semibold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="tax-gstin" className="text-xs">
+                  Hotel GSTIN
+                </Label>
+                <Input
+                  id="tax-gstin"
+                  value={taxForm.gstin}
+                  onChange={(e) =>
+                    setTaxForm((prev) => ({ ...prev, gstin: e.target.value }))
+                  }
+                  placeholder="29AABCD1234E1Z5"
+                  className="h-9 font-mono text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button type="submit" size="sm">
+                Save Tax Settings
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* Bill Signatures Card */}
+      <Card className="shadow-xs">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <PenLine className="size-4 text-primary" />
+            Bill &amp; Invoice Signatures
+          </CardTitle>
+          <CardDescription>
+            Upload signature image(s) and mark one as Active — the active signature
+            automatically prints on both Standard &amp; Thermal POS bills.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-muted/25 p-4">
+            <div className="min-w-[200px] flex-1 space-y-1.5">
+              <Label htmlFor="sig-label" className="text-xs">
+                Signatory Label
+              </Label>
+              <Input
+                id="sig-label"
+                value={sigLabel}
+                onChange={(e) => setSigLabel(e.target.value)}
+                placeholder="e.g. Authorized Signatory / Manager"
+                className="h-9 text-xs"
+              />
+            </div>
+
+            <div>
+              <Label
+                htmlFor="sig-file-upload"
+                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
+              >
+                <Upload className="size-3.5" />
+                <span>
+                  {isUploadingSig ? 'Uploading...' : 'Upload Signature Image'}
+                </span>
+              </Label>
+              <input
+                id="sig-file-upload"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                disabled={isUploadingSig}
+                onChange={handleSignatureUpload}
+                className="hidden"
+              />
+            </div>
+          </div>
+
+          {signatures.length === 0 ? (
+            <div className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
+              No signature uploaded yet. Upload a PNG/JPG signature above to show it on bills.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {signatures.map((sig) => {
+                const isActive = activeSignatureId === sig.id;
+                return (
+                  <div
+                    key={sig.id}
+                    className={`flex flex-col justify-between rounded-xl border p-3.5 transition-all ${
+                      isActive
+                        ? 'border-emerald-500/60 bg-emerald-500/5 ring-1 ring-emerald-500/30'
+                        : 'bg-background'
+                    }`}
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-semibold">
+                          {sig.label || 'Authorized Signatory'}
+                        </span>
+                        <Badge
+                          variant={isActive ? 'default' : 'outline'}
+                          className={
+                            isActive
+                              ? 'bg-emerald-600 text-[10px] text-white'
+                              : 'text-[10px] text-muted-foreground'
+                          }
+                        >
+                          {isActive ? 'Active on Bill' : 'Inactive'}
+                        </Badge>
+                      </div>
+
+                      <div className="flex h-20 items-center justify-center rounded-lg border bg-white p-2">
+                        <img
+                          src={sig.dataUrl}
+                          alt={sig.label || 'Signature'}
+                          className="max-h-16 w-auto max-w-full object-contain"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2.5">
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant={isActive ? 'outline' : 'default'}
+                        onClick={() => handleToggleActiveSignature(sig.id)}
+                        className="h-7 gap-1 text-[11px]"
+                      >
+                        <CheckCircle2 className="size-3" />
+                        {isActive ? 'Deactivate' : 'Set Active'}
+                      </Button>
+
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => handleDeleteSignature(sig.id)}
+                        className="h-7 px-2 text-destructive hover:bg-destructive/10"
+                        aria-label="Delete signature"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
 

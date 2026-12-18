@@ -87,7 +87,19 @@ const FIELD_CONFIGS = {
         type: 'select',
         options: ['Scheduled', 'En Route', 'Picked Up', 'Completed', 'Cancelled'],
       },
-      { key: 'notes', label: 'Notes', type: 'text' },
+      {
+        key: 'billingMode',
+        label: 'Payment / Billing',
+        type: 'select',
+        options: ['Free / Complimentary', 'Chargeable'],
+      },
+      {
+        key: 'amount',
+        label: 'Charge Amount (₹)',
+        type: 'number',
+        showWhen: (state) => state.billingMode === 'Chargeable',
+      },
+      { key: 'notes', label: 'Notes', type: 'text', full: true },
     ],
   },
   menu: {
@@ -243,6 +255,11 @@ export default function AdminEditDialog({ target, onClose, onSave }) {
     if (target?.item) {
       const next = { ...target.item };
       if (next.rating !== undefined) next.rating = String(next.rating);
+      if (target.type === 'trip') {
+        next.billingMode =
+          next.isFree === false ? 'Chargeable' : 'Free / Complimentary';
+        next.amount = next.amount ?? 0;
+      }
       setFormState(next);
     }
   }, [target]);
@@ -265,6 +282,12 @@ export default function AdminEditDialog({ target, onClose, onSave }) {
       payload.totalAmount = Number(payload.totalAmount) || 0;
     } else if (target.type === 'feedback') {
       payload.rating = Number(payload.rating) || 5;
+    } else if (target.type === 'trip') {
+      payload.isFree = payload.billingMode !== 'Chargeable';
+      payload.amount = payload.isFree
+        ? 0
+        : Math.max(0, Number(payload.amount) || 0);
+      delete payload.billingMode;
     }
     onSave(target.type, target.item, payload);
     onClose();
@@ -283,7 +306,9 @@ export default function AdminEditDialog({ target, onClose, onSave }) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {config.fields.map((f) => (
+            {config.fields
+              .filter((f) => !f.showWhen || f.showWhen(formState))
+              .map((f) => (
               <div
                 key={f.key}
                 className={`min-w-0 space-y-1.5 ${f.full ? 'sm:col-span-2' : ''}`}

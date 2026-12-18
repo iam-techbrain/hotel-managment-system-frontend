@@ -14,8 +14,10 @@ import RoomGrid from '@/components/RoomGrid';
 import RoomDetailDrawer from '@/components/RoomDetailDrawer';
 import BookingsTable from '@/components/BookingsTable';
 import AnalyticsReports from '@/components/AnalyticsReports';
+import ReportsView from '@/components/ReportsView';
 import DriverDispatchView from '@/components/DriverDispatchView';
 import CafeteriaDiningView from '@/components/CafeteriaDiningView';
+import StoreRoomView from '@/components/StoreRoomView';
 import StaffAttendanceView from '@/components/StaffAttendanceView';
 import ComplaintsView from '@/components/ComplaintsView';
 import GuestFeedbackView from '@/components/GuestFeedbackView';
@@ -25,6 +27,8 @@ import SettingsView from '@/components/SettingsView';
 import LegalPageView from '@/components/LegalPageView';
 import RoomBookingModal from '@/components/RoomBookingModal';
 import HallBookingModal from '@/components/HallBookingModal';
+import BulkBookingModal from '@/components/BulkBookingModal';
+import GroupBillModal from '@/components/GroupBillModal';
 import RoomInvoiceModal from '@/components/RoomInvoiceModal';
 import AdminEditDialog from '@/components/AdminEditDialog';
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
@@ -124,10 +128,21 @@ export default function App() {
     deleteDriverTrip,
     deleteMenuItem,
     deleteDiningOrder,
+    storeItems,
+    addStoreItem,
+    updateStoreItem,
+    adjustStoreStock,
+    deleteStoreItem,
+    groupPayments,
+    createBulkBooking,
+    addGroupPayment,
+    updateGroupStatus,
   } = useHotelStore();
 
   const [editTarget, setEditTarget] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [isBulkBookingOpen, setIsBulkBookingOpen] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState('');
 
   const handleConfirmDelete = async () => {
     if (!deleteConfirm) return;
@@ -139,6 +154,7 @@ export default function App() {
     else if (type === 'menu') await deleteMenuItem(item.id);
     else if (type === 'order') await deleteDiningOrder(item.id);
     else if (type === 'user') await deleteStaff(item.id);
+    else if (type === 'store') await deleteStoreItem(item);
   };
 
   const handleSaveAdminEdit = (type, originalItem, payload) => {
@@ -448,6 +464,12 @@ export default function App() {
                   ? () => openHallBooking()
                   : undefined
               }
+              onOpenBulkBooking={
+                !isDriverOnly && !isChefOnly
+                  ? () => setIsBulkBookingOpen(true)
+                  : undefined
+              }
+              onOpenGroupBill={(gid) => setSelectedGroupId(gid)}
             />
           )}
 
@@ -519,6 +541,15 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'reports' && (
+            <ReportsView
+              bookings={bookings}
+              driverTrips={driverTrips}
+              diningOrders={diningOrders}
+              pmsSettings={pmsSettings}
+            />
+          )}
+
           {activeTab === 'driver-allocation' && (
             <DriverDispatchView
               viewMode="allocation"
@@ -575,6 +606,7 @@ export default function App() {
             <CafeteriaDiningView
               viewMode={activeTab === 'dining-menu' ? 'menu' : 'orders'}
               isAdmin={isAdmin}
+              pmsSettings={pmsSettings}
               menuItems={menuItems}
               orders={diningOrders}
               rooms={rooms}
@@ -615,6 +647,24 @@ export default function App() {
                 isAdmin
                   ? (order) => setEditTarget({ type: 'order', item: order })
                   : undefined
+              }
+            />
+          )}
+
+          {activeTab === 'store-room' && (
+            <StoreRoomView
+              items={storeItems}
+              onAddItem={addStoreItem}
+              onUpdateItem={updateStoreItem}
+              onAdjustStock={adjustStoreStock}
+              onDeleteItem={(item) =>
+                setDeleteConfirm({
+                  type: 'store',
+                  item,
+                  title: `Delete "${item.name}" from Store Room?`,
+                  description:
+                    'Are you sure you want to remove this item from the store inventory?',
+                })
               }
             />
           )}
@@ -803,6 +853,9 @@ export default function App() {
         booking={invoiceBooking}
         room={invoiceRoom}
         defaultGst={pmsSettings.defaultGst}
+        pmsSettings={pmsSettings}
+        driverTrips={driverTrips}
+        diningOrders={diningOrders}
         onClose={() => setInvoiceBookingId(null)}
         onMarkPaid={togglePaymentStatus}
       />
@@ -830,6 +883,27 @@ export default function App() {
         hallRooms={hallRooms}
         preselectedRoomNumber={preselectedRoomForBooking}
         onCreateHallBooking={createHallBooking}
+      />
+
+      <BulkBookingModal
+        isOpen={isBulkBookingOpen}
+        onClose={() => setIsBulkBookingOpen(false)}
+        rooms={rooms}
+        bookings={bookings}
+        channels={channels}
+        onCreateBulkBooking={createBulkBooking}
+      />
+
+      <GroupBillModal
+        groupId={selectedGroupId}
+        bookings={bookings}
+        driverTrips={driverTrips}
+        diningOrders={diningOrders}
+        groupPayments={groupPayments}
+        pmsSettings={pmsSettings}
+        onClose={() => setSelectedGroupId('')}
+        onAddGroupPayment={addGroupPayment}
+        onUpdateGroupStatus={updateGroupStatus}
       />
 
       {/* Staff Profile & PMS Settings Dialogs */}

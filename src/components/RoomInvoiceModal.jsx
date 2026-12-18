@@ -39,9 +39,57 @@ export default function RoomInvoiceModal({
   booking,
   room,
   defaultGst = true,
+  pmsSettings,
+  driverTrips = [],
+  diningOrders = [],
   onClose,
   onMarkPaid,
 }) {
+  const cgstRate = Math.max(0, Number(pmsSettings?.cgstRate ?? 6));
+  const sgstRate = Math.max(0, Number(pmsSettings?.sgstRate ?? 6));
+  const totalGstRate = Math.round((cgstRate + sgstRate) * 100) / 100;
+  const hotelGstin = pmsSettings?.gstin || '29AABCD1234E1Z5';
+
+  const activeSignature = useMemo(() => {
+    const list = Array.isArray(pmsSettings?.signatures)
+      ? pmsSettings.signatures
+      : [];
+    const activeId = pmsSettings?.activeSignatureId;
+    if (!activeId) return null;
+    return list.find((s) => s.id === activeId) || null;
+  }, [pmsSettings]);
+
+  const linkedTrips = useMemo(() => {
+    if (!booking?.id) return [];
+    return driverTrips.filter(
+      (t) =>
+        (t.bookingId === booking.id ||
+          (!t.bookingId &&
+            booking.roomNumber &&
+            t.roomNumber === booking.roomNumber &&
+            booking.status !== 'Checked-Out')) &&
+        t.status !== 'Cancelled' &&
+        t.isFree === false &&
+        Number(t.amount) > 0
+    );
+  }, [driverTrips, booking]);
+
+  const linkedOrders = useMemo(() => {
+    if (!booking?.id) return [];
+    return diningOrders.filter(
+      (o) =>
+        (o.bookingId === booking.id ||
+          (!o.bookingId &&
+            booking.roomNumber &&
+            o.roomNumber === booking.roomNumber &&
+            booking.status !== 'Checked-Out')) &&
+        o.status !== 'Cancelled' &&
+        Number(o.totalAmount) > 0
+    );
+  }, [diningOrders, booking]);
+
+  const [includedTripIds, setIncludedTripIds] = useState([]);
+  const [includedOrderIds, setIncludedOrderIds] = useState([]);
   const [foodCharges, setFoodCharges] = useState(0);
   const [extraCharges, setExtraCharges] = useState(0);
   const [discount, setDiscount] = useState(0);
@@ -54,8 +102,121 @@ export default function RoomInvoiceModal({
       setExtraCharges(0);
       setDiscount(booking.concession || 0);
       setIncludeGst(defaultGst);
+      setIncludedTripIds(linkedTrips.map((t) => t.id));
+      // Only auto-include unpaid / room-bill restaurant orders; already Paid orders stay unchecked
+      setIncludedOrderIds(
+        linkedOrders
+          .filter((o) => o.paymentStatus !== 'Paid')
+          .map((o) => o.id)
+      );
     }
-  }, [booking, defaultGst]);
+  }, [booking, defaultGst, linkedTrips, linkedOrders]);
+
+  const activeLinkedTrips = useMemo(
+    () => linkedTrips.filter((t) => includedTripIds.includes(t.id)),
+    [linkedTrips, includedTripIds]
+  );
+
+  const activeLinkedOrders = useMemo(
+    () => linkedOrders.filter((o) => includedOrderIds.includes(o.id)),
+    [linkedOrders, includedOrderIds]
+  );
+
+  const toggleLinkedTrip = (tripId) => {
+    setIncludedTripIds((prev) =>
+      prev.includes(tripId)
+        ? prev.filter((id) => id !== tripId)
+        : [...prev, tripId]
+    );
+  };
+
+  const toggleLinkedOrder = (orderId) => {
+    setIncludedOrderIds((prev) =>
+      prev.includes(orderId)
+        ? prev.filter((id) => id !== orderId)
+        : [...prev, orderId]
+    );
+  };
+
+  const renderLinkedServicesControls = () => {
+    if (linkedTrips.length === 0 && linkedOrders.length === 0) return null;
+    return (
+      <div className="mt-3 space-y-2.5 border-t border-primary/15 pt-3">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          Linked Driver &amp; Restaurant Charges (Uncheck to remove from bill)
+        </p>
+
+        {linkedTrips.map((trip) => {
+          const checked = includedTripIds.includes(trip.id);
+          return (
+            <label
+              key={trip.id}
+              className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border bg-background px-3 py-2 text-xs hover:bg-muted/30"
+            >
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  checked={checked}
+                  onCheckedChange={() => toggleLinkedTrip(trip.id)}
+                />
+                <div>
+                  <span className="font-semibold">
+                    Driver: {trip.tripType} ({trip.driverName})
+                  </span>
+                  <span className="ml-2 text-[11px] text-muted-foreground">
+                    {trip.pickupLocation} &rarr; {trip.dropLocation}
+                  </span>
+                </div>
+              </div>
+              <span className="font-mono font-semibold">
+                {formatINR(trip.amount)}
+              </span>
+            </label>
+          );
+        })}
+
+        {linkedOrders.map((order) => {
+          const checked = includedOrderIds.includes(order.id);
+          const isOrderPaid = order.paymentStatus === 'Paid';
+          const itemsLabel = Array.isArray(order.items)
+            ? order.items.map((i) => `${i.name}×${i.qty}`).join(', ')
+            : order.items || 'Cafeteria Order';
+          return (
+            <label
+              key={order.id}
+              className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border bg-background px-3 py-2 text-xs hover:bg-muted/30"
+            >
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  checked={checked}
+                  onCheckedChange={() => toggleLinkedOrder(order.id)}
+                />
+                <div>
+                  <span className="font-semibold">
+                    Restaurant (#{order.id})
+                  </span>
+                  <span className="ml-2 text-[11px] text-muted-foreground">
+                    {itemsLabel}
+                  </span>
+                  {isOrderPaid ? (
+                    <span className="ml-2 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      Paid at Restaurant
+                    </span>
+                  ) : (
+                    <span className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                      Unpaid ({order.paymentStatus})
+                    </span>
+                  )}
+                </div>
+              </div>
+              <span className="font-mono font-semibold">
+                {formatINR(order.totalAmount)}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    );
+  };
 
   const totals = useMemo(() => {
     if (!booking) {
@@ -81,19 +242,32 @@ export default function RoomInvoiceModal({
       room?.pricePerNight ||
       (booking.nights > 0 ? Math.round(roomTotal / booking.nights) : roomTotal);
 
+    const driverCharges = activeLinkedTrips.reduce(
+      (sum, t) => sum + Math.max(0, Number(t.amount) || 0),
+      0
+    );
+    const restaurantCharges = activeLinkedOrders.reduce(
+      (sum, o) => sum + Math.max(0, Number(o.totalAmount) || 0),
+      0
+    );
     const food = Math.max(0, Number(foodCharges) || 0);
     const extras = Math.max(0, Number(extraCharges) || 0);
     const disc = Math.max(0, Number(discount) || 0);
 
-    const subtotal = Math.max(0, roomTotal + food + extras - disc);
-    const cgst = includeGst ? Math.round(subtotal * 0.06) : 0;
-    const sgst = includeGst ? Math.round(subtotal * 0.06) : 0;
+    const subtotal = Math.max(
+      0,
+      roomTotal + driverCharges + restaurantCharges + food + extras - disc
+    );
+    const cgst = includeGst ? Math.round(subtotal * (cgstRate / 100)) : 0;
+    const sgst = includeGst ? Math.round(subtotal * (sgstRate / 100)) : 0;
     const totalGst = cgst + sgst;
     const grandTotal = subtotal + totalGst;
 
     return {
       roomTotal,
       perNightRate,
+      driverCharges,
+      restaurantCharges,
       food,
       extras,
       disc,
@@ -103,7 +277,18 @@ export default function RoomInvoiceModal({
       totalGst,
       grandTotal,
     };
-  }, [booking, room, foodCharges, extraCharges, discount, includeGst]);
+  }, [
+    booking,
+    room,
+    activeLinkedTrips,
+    activeLinkedOrders,
+    foodCharges,
+    extraCharges,
+    discount,
+    includeGst,
+    cgstRate,
+    sgstRate,
+  ]);
 
   const handlePrint = () => {
     window.print();
@@ -181,7 +366,7 @@ export default function RoomInvoiceModal({
                         htmlFor="include-gst-thermal"
                         className="cursor-pointer text-xs font-semibold"
                       >
-                        Include 12% GST (6% CGST + 6% SGST)
+                        Include {totalGstRate}% GST ({cgstRate}% CGST + {sgstRate}% SGST)
                       </Label>
                     </div>
                   </div>
@@ -239,6 +424,7 @@ export default function RoomInvoiceModal({
                       />
                     </div>
                   </div>
+                  {renderLinkedServicesControls()}
                 </div>
 
                 {/* 80mm Monospace Thermal Receipt */}
@@ -253,6 +439,20 @@ export default function RoomInvoiceModal({
                       qty: booking.nights || 1,
                       amt: totals.roomTotal.toFixed(2),
                     },
+                    ...activeLinkedTrips.map((t) => ({
+                      name: `Driver: ${t.tripType}`,
+                      meta: `${t.driverName} (${t.tripDate})`,
+                      qty: 1,
+                      amt: Number(t.amount || 0).toFixed(2),
+                    })),
+                    ...activeLinkedOrders.map((o) => ({
+                      name: `Restaurant #${o.id}`,
+                      meta: Array.isArray(o.items)
+                        ? o.items.map((i) => `${i.name}×${i.qty}`).join(', ')
+                        : 'Cafeteria Order',
+                      qty: 1,
+                      amt: Number(o.totalAmount || 0).toFixed(2),
+                    })),
                     ...(totals.food > 0
                       ? [
                           {
@@ -286,7 +486,7 @@ export default function RoomInvoiceModal({
                     ...(includeGst
                       ? [
                           {
-                            name: 'GST 12% (CGST 6% + SGST 6%)',
+                            name: `GST ${totalGstRate}% (CGST ${cgstRate}% + SGST ${sgstRate}%)`,
                             meta: `On ₹${totals.subtotal.toFixed(2)}`,
                             qty: '-',
                             amt: totals.totalGst.toFixed(2),
@@ -380,6 +580,19 @@ export default function RoomInvoiceModal({
 
                       <div className="my-2.5 border-t border-dashed border-zinc-400" />
 
+                      {activeSignature?.dataUrl && (
+                        <div className="mb-2.5 flex flex-col items-center text-center">
+                          <img
+                            src={activeSignature.dataUrl}
+                            alt={activeSignature.label || 'Authorized Signature'}
+                            className="h-10 w-auto max-w-[140px] object-contain"
+                          />
+                          <p className="mt-1 border-t border-zinc-400 px-3 pt-0.5 text-[10px] font-semibold text-zinc-700">
+                            {activeSignature.label || 'Authorized Signatory'}
+                          </p>
+                        </div>
+                      )}
+
                       <div className="space-y-1 text-center text-[11px]">
                         <p className="font-bold">
                           PAYMENT: {isPaid ? 'PAID' : 'PAY AT HOTEL'}
@@ -419,7 +632,7 @@ export default function RoomInvoiceModal({
                       {HOTEL_INFO.name}
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                      Tax Invoice • GSTIN: 29AABCD1234E1Z5
+                      Tax Invoice • GSTIN: {hotelGstin}
                     </p>
                   </div>
                 </div>
@@ -491,7 +704,7 @@ export default function RoomInvoiceModal({
                       htmlFor="include-gst"
                       className="cursor-pointer text-xs font-semibold"
                     >
-                      Include 12% GST (6% CGST + 6% SGST)
+                      Include {totalGstRate}% GST ({cgstRate}% CGST + {sgstRate}% SGST)
                     </Label>
                   </div>
                 </div>
@@ -551,6 +764,7 @@ export default function RoomInvoiceModal({
                     />
                   </div>
                 </div>
+                {renderLinkedServicesControls()}
               </div>
 
               {/* Itemized Folio Table */}
@@ -582,6 +796,38 @@ export default function RoomInvoiceModal({
                         {formatINR(totals.roomTotal)}
                       </TableCell>
                     </TableRow>
+
+                    {activeLinkedTrips.map((trip) => (
+                      <TableRow key={trip.id}>
+                        <TableCell className="px-4 py-2.5 text-muted-foreground">
+                          Driver Service — {trip.tripType} ({trip.driverName})
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5 text-right text-muted-foreground">
+                          {trip.tripDate}
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5 text-right font-medium">
+                          {formatINR(trip.amount)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+
+                    {activeLinkedOrders.map((order) => (
+                      <TableRow key={order.id}>
+                        <TableCell className="px-4 py-2.5 text-muted-foreground">
+                          Restaurant Order #{order.id} (
+                          {Array.isArray(order.items)
+                            ? order.items.map((i) => `${i.name}×${i.qty}`).join(', ')
+                            : 'Cafeteria'}
+                          )
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5 text-right text-muted-foreground">
+                          {order.orderDate || order.orderTime || '—'}
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5 text-right font-medium">
+                          {formatINR(order.totalAmount)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
 
                     {totals.food > 0 && (
                       <TableRow>
@@ -644,7 +890,7 @@ export default function RoomInvoiceModal({
                             colSpan={2}
                             className="px-4 py-1 text-right text-muted-foreground"
                           >
-                            CGST (6%)
+                            CGST ({cgstRate}%)
                           </TableCell>
                           <TableCell className="px-4 py-1 text-right">
                             {formatINR(totals.cgst)}
@@ -655,7 +901,7 @@ export default function RoomInvoiceModal({
                             colSpan={2}
                             className="px-4 py-1 text-right text-muted-foreground"
                           >
-                            SGST (6%)
+                            SGST ({sgstRate}%)
                           </TableCell>
                           <TableCell className="px-4 py-1 text-right">
                             {formatINR(totals.sgst)}
@@ -677,6 +923,22 @@ export default function RoomInvoiceModal({
                   </TableFooter>
                 </Table>
               </div>
+
+              {/* Authorized Signature & Payment Action */}
+              {activeSignature?.dataUrl && (
+                <div className="flex justify-end pt-2">
+                  <div className="flex flex-col items-center text-center">
+                    <img
+                      src={activeSignature.dataUrl}
+                      alt={activeSignature.label || 'Authorized Signature'}
+                      className="h-14 w-auto max-w-[180px] object-contain"
+                    />
+                    <div className="mt-1 border-t border-muted-foreground/40 px-4 pt-1 text-[11px] font-semibold text-foreground">
+                      {activeSignature.label || 'Authorized Signatory'}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Payment Action & Footer Note */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
