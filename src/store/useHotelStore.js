@@ -169,6 +169,7 @@ const DEFAULT_PMS_SETTINGS = {
   copyrightText: 'All rights reserved.',
   developedBy: 'Digi Ritual',
   developedByUrl: '',
+  roomAmenities: ['AC', 'TV', 'Fridge', 'Kettle', 'Locker', 'Wardrobe'],
 };
 
 function loadStoredSettings() {

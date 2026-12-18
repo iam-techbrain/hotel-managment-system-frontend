@@ -18,6 +18,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import RoomAmenitiesBox, {
+  DEFAULT_ROOM_AMENITIES,
+} from '@/components/RoomAmenitiesBox';
 
 const FIELD_CONFIGS = {
   room: {
@@ -248,13 +251,23 @@ const FIELD_CONFIGS = {
   },
 };
 
-export default function AdminEditDialog({ target, onClose, onSave }) {
+export default function AdminEditDialog({
+  target,
+  availableAmenities = DEFAULT_ROOM_AMENITIES,
+  onClose,
+  onSave,
+}) {
   const [formState, setFormState] = useState({});
 
   useEffect(() => {
     if (target?.item) {
       const next = { ...target.item };
       if (next.rating !== undefined) next.rating = String(next.rating);
+      if (target.type === 'room') {
+        next.amenities = Array.isArray(next.amenities)
+          ? next.amenities
+          : [...DEFAULT_ROOM_AMENITIES];
+      }
       if (target.type === 'trip') {
         next.billingMode =
           next.isFree === false ? 'Chargeable' : 'Free / Complimentary';
@@ -347,6 +360,16 @@ export default function AdminEditDialog({ target, onClose, onSave }) {
               </div>
             ))}
           </div>
+
+          {target.type === 'room' && formState.type !== 'Hall' && (
+            <RoomAmenitiesBox
+              value={formState.amenities || []}
+              availableAmenities={availableAmenities}
+              onChange={(nextAmenities) =>
+                setFormState((prev) => ({ ...prev, amenities: nextAmenities }))
+              }
+            />
+          )}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>

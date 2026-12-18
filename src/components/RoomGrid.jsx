@@ -33,6 +33,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import RoomAmenitiesBox, {
+  AmenityIcon,
+  DEFAULT_ROOM_AMENITIES,
+} from '@/components/RoomAmenitiesBox';
 import {
   Select,
   SelectContent,
@@ -95,6 +99,7 @@ export default function RoomGrid({
   rooms,
   bookings,
   customFloors = [],
+  availableAmenities = DEFAULT_ROOM_AMENITIES,
   onSelectRoom,
   onOpenHallBooking,
   onAddRoom,
@@ -120,6 +125,11 @@ export default function RoomGrid({
   const [roomPriceInput, setRoomPriceInput] = useState('1200');
   const [roomStatusInput, setRoomStatusInput] = useState('Available');
   const [roomNoteInput, setRoomNoteInput] = useState('');
+  const [roomAmenitiesInput, setRoomAmenitiesInput] = useState(
+    Array.isArray(availableAmenities) && availableAmenities.length > 0
+      ? availableAmenities
+      : DEFAULT_ROOM_AMENITIES
+  );
   const [addRoomError, setAddRoomError] = useState('');
 
   const availableFloorNames = useMemo(() => {
@@ -243,6 +253,9 @@ export default function RoomGrid({
     setRoomPriceInput('1200');
     setRoomStatusInput('Available');
     setRoomNoteInput('');
+    setRoomAmenitiesInput(
+      Array.isArray(availableAmenities) ? [...availableAmenities] : [...DEFAULT_ROOM_AMENITIES]
+    );
     setAddRoomError('');
     setIsAddRoomOpen(true);
   };
@@ -292,6 +305,7 @@ export default function RoomGrid({
       pricePerNight: Number(roomPriceInput) || 1000,
       status: roomStatusInput,
       housekeepingNote: roomNoteInput.trim(),
+      amenities: roomTypeInput === 'Hall' ? [] : roomAmenitiesInput,
     });
 
     if (ok !== false) {
@@ -813,27 +827,18 @@ export default function RoomGrid({
 
                     {/* Section 3: Amenities Strip */}
                     <div className="mt-3 flex min-h-[48px] flex-wrap content-start gap-1.5 border-t pt-2.5 text-[10px] font-medium text-muted-foreground">
-                      <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5">
-                        <Wind className="size-2.5 text-sky-600 dark:text-sky-400" />
-                        AC
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5">
-                        <Tv className="size-2.5 text-primary" />
-                        TV
-                      </span>
-                      <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5">
-                        Fridge
-                      </span>
-                      <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5">
-                        Kettle
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5">
-                        <Lock className="size-2.5" />
-                        Locker
-                      </span>
-                      <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5">
-                        Wardrobe
-                      </span>
+                      {(Array.isArray(room.amenities) && room.amenities.length > 0
+                        ? room.amenities
+                        : DEFAULT_ROOM_AMENITIES
+                      ).map((amenity) => (
+                        <span
+                          key={amenity}
+                          className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5"
+                        >
+                          <AmenityIcon name={amenity} className="size-2.5" />
+                          {amenity}
+                        </span>
+                      ))}
                     </div>
 
                     {/* Section 4: Price & Details Footer */}
@@ -1085,6 +1090,14 @@ export default function RoomGrid({
                 </Select>
               </div>
             </div>
+
+            {roomTypeInput !== 'Hall' && (
+              <RoomAmenitiesBox
+                value={roomAmenitiesInput}
+                availableAmenities={availableAmenities}
+                onChange={setRoomAmenitiesInput}
+              />
+            )}
 
             <div className="space-y-1.5">
               <Label htmlFor="add-room-note" className="text-xs">

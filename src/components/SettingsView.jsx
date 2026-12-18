@@ -26,6 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { AmenityIcon } from '@/components/RoomAmenitiesBox';
 import {
   Select,
   SelectContent,
@@ -136,6 +137,44 @@ export default function SettingsView({
     ? pmsSettings.signatures
     : [];
   const activeSignatureId = pmsSettings?.activeSignatureId || '';
+
+  const DEFAULT_AMENITIES = [
+    'AC',
+    'TV',
+    'Fridge',
+    'Kettle',
+    'Locker',
+    'Wardrobe',
+  ];
+  const roomAmenities = Array.isArray(pmsSettings?.roomAmenities)
+    ? pmsSettings.roomAmenities
+    : DEFAULT_AMENITIES;
+  const [newAmenity, setNewAmenity] = useState('');
+
+  const handleAddAmenity = (e) => {
+    e.preventDefault();
+    const clean = newAmenity.trim();
+    if (!clean) return;
+    if (roomAmenities.some((a) => a.toLowerCase() === clean.toLowerCase())) {
+      toast.error(`"${clean}" already exists.`);
+      return;
+    }
+    onSaveSettings({
+      ...pmsSettings,
+      roomAmenities: [...roomAmenities, clean],
+    });
+    setNewAmenity('');
+    toast.success(`Added "${clean}" to room amenities.`);
+  };
+
+  const handleRemoveAmenity = (item) => {
+    const nextList = roomAmenities.filter((a) => a !== item);
+    onSaveSettings({
+      ...pmsSettings,
+      roomAmenities: nextList,
+    });
+    toast.success(`Removed "${item}" from room amenities.`);
+  };
 
   const compressSignatureImage = (file) =>
     new Promise((resolve, reject) => {
@@ -900,6 +939,58 @@ export default function SettingsView({
               })}
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Room Amenities & Facilities Manager */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">
+            Room Amenities &amp; Facilities
+          </CardTitle>
+          <CardDescription>
+            Manage default amenities (AC, TV, Fridge, Kettle, Locker, Wardrobe, etc.). All items listed here are auto-selected by default when creating a new room.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <form onSubmit={handleAddAmenity} className="flex flex-wrap items-center gap-2">
+            <Input
+              value={newAmenity}
+              onChange={(e) => setNewAmenity(e.target.value)}
+              placeholder="Add new amenity (e.g. Wi-Fi, Geyser, Balcony)..."
+              className="h-8 max-w-xs text-xs"
+            />
+            <Button type="submit" size="sm" className="h-8 gap-1 text-xs">
+              <Plus className="size-3.5" />
+              Add Amenity
+            </Button>
+          </form>
+
+          <div className="flex flex-wrap gap-2 rounded-xl border bg-muted/20 p-3">
+            {roomAmenities.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No amenities configured. Add amenities above.
+              </p>
+            ) : (
+              roomAmenities.map((item) => (
+                <div
+                  key={item}
+                  className="inline-flex items-center gap-1.5 rounded-lg border bg-background px-2.5 py-1 text-xs font-medium shadow-2xs"
+                >
+                  <AmenityIcon name={item} className="size-3" />
+                  <span>{item}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveAmenity(item)}
+                    className="ml-0.5 rounded px-1 text-muted-foreground hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                    title={`Remove ${item}`}
+                  >
+                    −
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
         </CardContent>
       </Card>
 

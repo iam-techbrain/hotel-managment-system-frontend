@@ -478,6 +478,7 @@ export default function App() {
               rooms={rooms}
               bookings={bookings}
               customFloors={customFloors}
+              availableAmenities={pmsSettings?.roomAmenities}
               onSelectRoom={(room) => setSelectedRoomNumber(room.number)}
               onOpenHallBooking={openHallBooking}
               onAddRoom={isAdmin ? createRoom : undefined}
@@ -924,6 +925,7 @@ export default function App() {
       {/* Admin Universal Edit Dialog */}
       <AdminEditDialog
         target={editTarget}
+        availableAmenities={pmsSettings?.roomAmenities}
         onClose={() => setEditTarget(null)}
         onSave={handleSaveAdminEdit}
       />
