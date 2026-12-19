@@ -465,12 +465,6 @@ export default function App() {
                   ? () => openHallBooking()
                   : undefined
               }
-              onOpenBulkBooking={
-                !isDriverOnly && !isChefOnly
-                  ? () => setIsBulkBookingOpen(true)
-                  : undefined
-              }
-              onOpenGroupBill={(gid) => setSelectedGroupId(gid)}
             />
           )}
 
@@ -514,6 +508,12 @@ export default function App() {
               }
               onGenerateBill={(bookingId) => setInvoiceBookingId(bookingId)}
               onOpenHallBooking={openHallBooking}
+              onOpenBulkBooking={
+                !isRestrictedStaff
+                  ? () => setIsBulkBookingOpen(true)
+                  : undefined
+              }
+              onOpenGroupBill={(gid) => setSelectedGroupId(gid)}
               onEditBooking={
                 isAdmin
                   ? (booking) => setEditTarget({ type: 'booking', item: booking })
