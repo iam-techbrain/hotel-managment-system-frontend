@@ -39,11 +39,23 @@ export default function BulkBookingModal({
   channels = [],
   onCreateBulkBooking,
 }) {
+  const activeChannels = useMemo(() => {
+    const directFallback = [
+      { id: 'DIRECT', label: 'Walk-in' },
+      { id: 'PHONE', label: 'Phone Call' },
+      { id: 'CORPORATE', label: 'Corporate' },
+    ];
+    const dynamic = channels.filter(
+      (c) => c.active !== false && c.id !== 'DIRECT'
+    );
+    return [...directFallback, ...dynamic];
+  }, [channels]);
+
   const [groupName, setGroupName] = useState('');
   const [guestName, setGuestName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [channel, setChannel] = useState('DIRECT');
+  const [channel, setChannel] = useState(activeChannels[0]?.id || 'DIRECT');
   const [status, setStatus] = useState('Confirmed');
   const [checkIn, setCheckIn] = useState(TODAY_ISO);
   const [checkOut, setCheckOut] = useState(addDays(TODAY_ISO, 1));
@@ -61,7 +73,7 @@ export default function BulkBookingModal({
       setGuestName('');
       setPhone('');
       setEmail('');
-      setChannel('DIRECT');
+      setChannel(activeChannels[0]?.id || 'DIRECT');
       setStatus('Confirmed');
       setCheckIn(TODAY_ISO);
       setCheckOut(addDays(TODAY_ISO, 1));
@@ -302,7 +314,7 @@ export default function BulkBookingModal({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {channels.map((ch) => (
+                  {activeChannels.map((ch) => (
                     <SelectItem key={ch.id} value={ch.id} className="text-xs">
                       {ch.label}
                     </SelectItem>

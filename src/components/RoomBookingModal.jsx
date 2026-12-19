@@ -104,9 +104,9 @@ export default function RoomBookingModal({
     const base = ['Walk-in', 'Phone Call', 'Corporate'];
     const dynamic = channels
       .filter((c) => c.active !== false && c.id !== 'DIRECT')
-      .map((c) => c.label);
-    const merged = dynamic.length > 0 ? [...base, ...dynamic] : BOOKING_SOURCES;
-    return Array.from(new Set(merged));
+      .map((c) => c.label)
+      .filter(Boolean);
+    return Array.from(new Set([...base, ...dynamic]));
   }, [channels]);
 
   const [roomNumber, setRoomNumber] = useState('');
@@ -146,7 +146,7 @@ export default function RoomBookingModal({
       setNotes('');
       setError('');
     }
-  }, [isOpen, preselectedRoomNumber, availableRooms]);
+  }, [isOpen, preselectedRoomNumber, availableRooms, bookingSources]);
 
   const guestsCount = guests.length;
 

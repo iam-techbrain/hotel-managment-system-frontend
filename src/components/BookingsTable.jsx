@@ -826,23 +826,62 @@ export default function BookingsTable({
                               </Button>
                             )}
 
+                          {row.status !== 'Cancelled' && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onGenerateBill(row.id)}
+                              className="h-7 gap-1 px-2.5 border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
+                              title="Generate Hall Bill"
+                            >
+                              <Receipt className="size-3 shrink-0" />
+                              Bill
+                            </Button>
+                          )}
+
+                          {onEditBooking && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onEditBooking(row)}
+                              className="h-7 w-7 p-0"
+                              title="Edit Hall Booking"
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                          )}
+
+                          {onDeleteBooking && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => onDeleteBooking(row)}
+                              className="h-7 w-7 p-0 border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400"
+                              title="Delete Hall Booking"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          )}
+
                           {row.status !== 'Cancelled' &&
                             onCancelBooking && (
                               <Button
                                 variant="outline"
                                 size="xs"
                                 onClick={() => onCancelBooking(row.id)}
-                                className="w-24 gap-1 text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                                className="h-7 gap-1 px-2.5 text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
                               >
                                 <XCircle className="size-3 shrink-0" />
                                 Cancel
                               </Button>
                             )}
-                          {row.status === 'Cancelled' && (
-                            <span className="text-xs text-muted-foreground">
-                              —
-                            </span>
-                          )}
+                          {row.status === 'Cancelled' &&
+                            !onEditBooking &&
+                            !onDeleteBooking && (
+                              <span className="text-xs text-muted-foreground">
+                                —
+                              </span>
+                            )}
                         </>
                       )}
                     </div>

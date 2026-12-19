@@ -16,7 +16,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     >
       <TooltipProvider delayDuration={150}>
         <App />
-        <Toaster richColors position="bottom-right" closeButton />
+        <Toaster richColors position="top-right" closeButton />
       </TooltipProvider>
     </ThemeProvider>
   </React.StrictMode>
