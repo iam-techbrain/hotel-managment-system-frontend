@@ -114,13 +114,9 @@ export function getAllowedTabs(user) {
     return ['dining', 'dining-menu', 'store-room', 'staff', 'complaints', 'feedback', ...legalTabs];
   }
   if (role === 'waiter') {
-    return ['dining', 'store-room', 'staff', 'complaints', 'feedback', ...legalTabs];
+    return ['dining', 'staff', 'complaints', 'feedback', ...legalTabs];
   }
-  if (
-    role === 'housekeeping' ||
-    role === 'maintenance' ||
-    role === 'security'
-  ) {
+  if (role === 'security') {
     return ['rooms', 'store-room', 'complaints', 'staff', 'feedback', ...legalTabs];
   }
   return VALID_TABS.filter(

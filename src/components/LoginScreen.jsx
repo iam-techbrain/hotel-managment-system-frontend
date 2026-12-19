@@ -43,7 +43,11 @@ export default function LoginScreen({
   pmsSettings,
   onGoLanding,
 }) {
-  const usersList = staffList.length > 0 ? staffList : [FALLBACK_ADMIN];
+  const loginableStaff = staffList.filter((u) => {
+    const r = String(u.role || '').trim().toLowerCase();
+    return r !== 'housekeeping' && r !== 'maintenance';
+  });
+  const usersList = loginableStaff.length > 0 ? loginableStaff : [FALLBACK_ADMIN];
 
   const [selectedUserId, setSelectedUserId] = useState('');
   const [email, setEmail] = useState('');

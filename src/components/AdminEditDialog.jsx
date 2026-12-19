@@ -21,6 +21,7 @@ import {
 import RoomAmenitiesBox, {
   DEFAULT_ROOM_AMENITIES,
 } from '@/components/RoomAmenitiesBox';
+import RoomImageInput from '@/components/RoomImageInput';
 
 const FIELD_CONFIGS = {
   room: {
@@ -367,6 +368,15 @@ export default function AdminEditDialog({
               availableAmenities={availableAmenities}
               onChange={(nextAmenities) =>
                 setFormState((prev) => ({ ...prev, amenities: nextAmenities }))
+              }
+            />
+          )}
+
+          {target.type === 'room' && (
+            <RoomImageInput
+              value={formState.imageUrl || ''}
+              onChange={(nextImg) =>
+                setFormState((prev) => ({ ...prev, imageUrl: nextImg }))
               }
             />
           )}

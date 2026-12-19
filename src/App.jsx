@@ -172,7 +172,8 @@ export default function App() {
   const roleLower = String(currentUser?.role || '').toLowerCase();
   const isDriverOnly = !isAdmin && roleLower === 'driver';
   const isChefOnly = !isAdmin && roleLower === 'chef';
-  const isRestrictedStaff = isDriverOnly || isChefOnly;
+  const isWaiterOnly = !isAdmin && roleLower === 'waiter';
+  const isRestrictedStaff = isDriverOnly || isChefOnly || isWaiterOnly;
   const allowedTabs = useMemo(() => getAllowedTabs(currentUser), [currentUser]);
 
   useEffect(() => {

@@ -37,6 +37,7 @@ import RoomAmenitiesBox, {
   AmenityIcon,
   DEFAULT_ROOM_AMENITIES,
 } from '@/components/RoomAmenitiesBox';
+import RoomImageInput from '@/components/RoomImageInput';
 import {
   Select,
   SelectContent,
@@ -125,6 +126,7 @@ export default function RoomGrid({
   const [roomPriceInput, setRoomPriceInput] = useState('1200');
   const [roomStatusInput, setRoomStatusInput] = useState('Available');
   const [roomNoteInput, setRoomNoteInput] = useState('');
+  const [roomImageInput, setRoomImageInput] = useState('');
   const [roomAmenitiesInput, setRoomAmenitiesInput] = useState(
     Array.isArray(availableAmenities) && availableAmenities.length > 0
       ? availableAmenities
@@ -253,6 +255,7 @@ export default function RoomGrid({
     setRoomPriceInput('1200');
     setRoomStatusInput('Available');
     setRoomNoteInput('');
+    setRoomImageInput('');
     setRoomAmenitiesInput(
       Array.isArray(availableAmenities) ? [...availableAmenities] : [...DEFAULT_ROOM_AMENITIES]
     );
@@ -306,6 +309,7 @@ export default function RoomGrid({
       status: roomStatusInput,
       housekeepingNote: roomNoteInput.trim(),
       amenities: roomTypeInput === 'Hall' ? [] : roomAmenitiesInput,
+      imageUrl: roomImageInput,
     });
 
     if (ok !== false) {
@@ -758,6 +762,15 @@ export default function RoomGrid({
                           </Badge>
                         )}
                       </div>
+                      {room.imageUrl && (
+                        <div className="mt-2.5 overflow-hidden rounded-lg border bg-muted/30">
+                          <img
+                            src={room.imageUrl}
+                            alt={`Room ${room.number}`}
+                            className="h-24 w-full object-cover"
+                          />
+                        </div>
+                      )}
                     </div>
 
                     {/* Section 2: Uniform Middle Content */}
@@ -1098,6 +1111,8 @@ export default function RoomGrid({
                 onChange={setRoomAmenitiesInput}
               />
             )}
+
+            <RoomImageInput value={roomImageInput} onChange={setRoomImageInput} />
 
             <div className="space-y-1.5">
               <Label htmlFor="add-room-note" className="text-xs">
