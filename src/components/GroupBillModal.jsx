@@ -273,13 +273,13 @@ export default function GroupBillModal({
 
   return (
     <Dialog open={Boolean(groupId)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-[92vh] w-full max-w-[calc(100vw-1rem)] overflow-y-auto overflow-x-hidden sm:max-w-3xl">
         <DialogHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
             <div>
               <DialogTitle className="flex items-center gap-2 text-base">
                 <Layers className="size-4 text-primary" />
-                Master Group Folio — {groupName}
+                Group Booking Details — {groupName}
               </DialogTitle>
               <DialogDescription className="text-xs">
                 {groupId} • Lead: {lead.guestName} ({lead.phone}) •{' '}
@@ -293,6 +293,35 @@ export default function GroupBillModal({
         </DialogHeader>
 
         <div className="space-y-4">
+          {/* Full Group Summary Details */}
+          <div className="grid grid-cols-2 gap-2.5 rounded-lg border bg-card p-3 text-xs sm:grid-cols-4">
+            <div>
+              <span className="text-[11px] text-muted-foreground">Group ID</span>
+              <p className="font-mono font-semibold text-primary">{groupId}</p>
+            </div>
+            <div>
+              <span className="text-[11px] text-muted-foreground">Lead Guest</span>
+              <p className="font-semibold">{lead.guestName}</p>
+              <p className="text-[11px] text-muted-foreground">{lead.phone}</p>
+            </div>
+            <div>
+              <span className="text-[11px] text-muted-foreground">Stay Dates</span>
+              <p className="font-semibold">
+                {formatShortDate(lead.checkIn)} – {formatShortDate(lead.checkOut)}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {lead.nights} Night(s) • {groupBookings.length} Room(s)
+              </p>
+            </div>
+            <div>
+              <span className="text-[11px] text-muted-foreground">Source &amp; Status</span>
+              <p className="font-semibold">{lead.sourceLabel || 'Walk-in'}</p>
+              <p className="text-[11px] text-muted-foreground">
+                Total: {formatINR(totals.grandTotal)}
+              </p>
+            </div>
+          </div>
+
           {/* Quick Group Actions */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 p-3">
             <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
@@ -341,11 +370,21 @@ export default function GroupBillModal({
                 <CheckCircle2 className="size-3.5" />
                 Mark Group Paid
               </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handlePrint}
+                className="h-8 gap-1 px-2.5 text-xs"
+              >
+                <Printer className="size-3.5" />
+                Print
+              </Button>
             </div>
           </div>
 
           {/* Rooms & Charges Breakdown */}
-          <div className="overflow-hidden rounded-lg border">
+          <div className="overflow-x-auto rounded-lg border">
             <Table>
               <TableHeader className="bg-muted/40">
                 <TableRow>

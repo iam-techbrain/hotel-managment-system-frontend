@@ -700,18 +700,6 @@ export default function BookingsTable({
                     <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                       {row.kind === 'room' ? (
                         <>
-                          {row.groupId && onOpenGroupBill && (
-                            <Button
-                              variant="outline"
-                              size="xs"
-                              onClick={() => onOpenGroupBill(row.groupId)}
-                              className="h-7 gap-1 border-primary/40 px-2 text-primary hover:bg-primary/5"
-                            >
-                              <Layers className="size-3 shrink-0" />
-                              Group Bill
-                            </Button>
-                          )}
-
                           {row.status === 'Confirmed' && (
                             <Button
                               size="xs"
@@ -794,7 +782,7 @@ export default function BookingsTable({
                               className="h-7 gap-1 border-primary/40 px-2 text-primary hover:bg-primary/5"
                             >
                               <Layers className="size-3 shrink-0" />
-                              Group Bill
+                              Group Details
                             </Button>
                           )}
 
