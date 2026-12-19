@@ -70,7 +70,9 @@ export default function RoomDetailDrawer({
                 </div>
                 <div>
                   <SheetTitle className="text-base">
-                    Room {room.number} — {room.type}
+                    {isHall
+                      ? `Celebration Hall — ${room.number}`
+                      : `Room ${room.number} — ${room.type}`}
                   </SheetTitle>
                   <SheetDescription className="text-xs">
                     {room.floor} • {typeMeta.sizeSqFt} sq.ft • Max{' '}
@@ -259,7 +261,9 @@ export default function RoomDetailDrawer({
                   <div className="mb-2.5 flex items-center justify-between">
                     <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       <Sparkles className="size-3.5 text-primary" />
-                      Room Facilities &amp; Amenities
+                      {isHall
+                        ? 'Hall Facilities & Amenities'
+                        : 'Room Facilities & Amenities'}
                     </h4>
                     <span className="text-[11px] font-semibold text-primary">
                       {typeMeta.spaceLabel}
@@ -302,7 +306,7 @@ export default function RoomDetailDrawer({
                       className="w-full gap-2"
                     >
                       <Plus className="size-4" />
-                      Book This Room
+                      {isHall ? 'Book This Hall' : 'Book This Room'}
                     </Button>
                     <Button
                       variant="outline"

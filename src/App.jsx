@@ -476,6 +476,20 @@ export default function App() {
               availableAmenities={pmsSettings?.roomAmenities}
               onSelectRoom={(room) => setSelectedRoomNumber(room.number)}
               onOpenHallBooking={openHallBooking}
+              onOpenRoomBooking={
+                !isRestrictedStaff
+                  ? () => {
+                      setBookingModalMode('room');
+                      setPreselectedRoomForBooking('');
+                      setIsNewBookingOpen(true);
+                    }
+                  : undefined
+              }
+              onOpenBulkBooking={
+                !isRestrictedStaff
+                  ? () => setIsBulkBookingOpen(true)
+                  : undefined
+              }
               onAddRoom={isAdmin ? createRoom : undefined}
               onAddFloor={isAdmin ? addFloor : undefined}
               onEditRoom={

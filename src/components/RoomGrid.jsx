@@ -103,6 +103,8 @@ export default function RoomGrid({
   availableAmenities = DEFAULT_ROOM_AMENITIES,
   onSelectRoom,
   onOpenHallBooking,
+  onOpenRoomBooking,
+  onOpenBulkBooking,
   onAddRoom,
   onAddFloor,
   onEditRoom,
@@ -488,6 +490,62 @@ export default function RoomGrid({
         </CardContent>
       </Card>
 
+      {/* Quick Booking Action Strip (Between Filters & Hall) */}
+      {(onOpenRoomBooking || onOpenBulkBooking || onOpenHallBooking) && (
+        <Card className="border-primary/20 bg-gradient-to-r from-primary/5 via-card to-card py-3 shadow-xs">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <BedDouble className="size-4" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-foreground">
+                  Quick Reservations &amp; Group Desk
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Book a single guest room, multi-room group stay, or celebration hall event directly.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {onOpenRoomBooking && (
+                <Button
+                  size="sm"
+                  onClick={onOpenRoomBooking}
+                  className="h-8 gap-1.5 text-xs"
+                >
+                  <BedDouble className="size-3.5" />
+                  Room Booking
+                </Button>
+              )}
+              {onOpenBulkBooking && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={onOpenBulkBooking}
+                  className="h-8 gap-1.5 border-primary/30 text-xs text-primary hover:bg-primary/5"
+                >
+                  <Layers className="size-3.5" />
+                  Bulk Room Booking
+                </Button>
+              )}
+              {onOpenHallBooking && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onOpenHallBooking()}
+                  className="h-8 gap-1.5 text-xs"
+                >
+                  <PartyPopper className="size-3.5 text-primary" />
+                  Hall Booking
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Banquet Hall Cards (4-Box Merged Full-Width Layout for EVERY Hall Room) */}
       {filteredHallRooms.map((hall) => {
         const eventsForHall = hallBookings
@@ -514,7 +572,7 @@ export default function RoomGrid({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <CardTitle className="text-sm">
-                      Room {hall.number} • {hall.floor} —{' '}
+                      {hall.floor} —{' '}
                       {hall.number === '101'
                         ? 'Celebration Hall'
                         : hall.housekeepingNote || 'Banquet Hall'}
@@ -554,23 +612,6 @@ export default function RoomGrid({
                     Edit Hall
                   </Button>
                 )}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onSelectRoom(hall)}
-                  className="gap-1.5"
-                >
-                  <Sparkles className="size-3.5 text-primary" />
-                  Room {hall.number} Details
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => onOpenHallBooking(hall.number)}
-                  className="gap-1.5"
-                >
-                  <Plus className="size-4" />
-                  Book Hall
-                </Button>
               </div>
             </CardHeader>
 
@@ -600,7 +641,7 @@ export default function RoomGrid({
               {displayedEvents.length === 0 ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed bg-muted/25 px-4 py-3 text-xs text-muted-foreground">
                   <span>
-                    No events booked yet for Hall Room {hall.number} ({hall.floor}).
+                    No events booked yet for {hall.floor} Celebration Hall.
                   </span>
                   <Button
                     size="xs"
