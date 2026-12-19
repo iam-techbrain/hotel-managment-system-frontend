@@ -525,7 +525,7 @@ export default function StoreRoomView({
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g., King Bed Sheet, Basmati Rice, Mineral Water"
+                  placeholder="Enter item name"
                 />
               </div>
 
@@ -560,7 +560,7 @@ export default function StoreRoomView({
                   onChange={(e) =>
                     setForm({ ...form, location: e.target.value })
                   }
-                  placeholder="e.g., Ground Store - Rack A2"
+                  placeholder="Enter rack or shelf location"
                 />
               </div>
 
@@ -643,7 +643,7 @@ export default function StoreRoomView({
                   onChange={(e) =>
                     setForm({ ...form, supplier: e.target.value })
                   }
-                  placeholder="e.g., Metro Wholesale / Fresh Mart"
+                  placeholder="Enter supplier name"
                 />
               </div>
 
@@ -655,7 +655,7 @@ export default function StoreRoomView({
                   id="store-notes"
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="Brand, quality, expiry or storage notes"
+                  placeholder="Enter notes (optional)"
                 />
               </div>
             </div>

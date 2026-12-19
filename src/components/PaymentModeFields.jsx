@@ -56,7 +56,7 @@ export default function PaymentModeFields({
             id={`${idPrefix}-txn`}
             value={transactionId || ''}
             onChange={(e) => onChangeTransactionId(e.target.value)}
-            placeholder="e.g., UPI Ref / UTR / Card Auth"
+            placeholder="Enter transaction or UTR number"
             className={compact ? 'h-8 text-xs' : 'text-xs'}
           />
         </div>

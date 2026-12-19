@@ -241,7 +241,7 @@ export default function BulkBookingModal({
                 id="bulk-group-name"
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
-                placeholder="e.g., Sharma Wedding Group / TCS Corporate"
+                placeholder="Enter group or event name"
                 className="h-8 text-xs"
               />
             </div>
@@ -255,7 +255,7 @@ export default function BulkBookingModal({
                 required
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
-                placeholder="Full name"
+                placeholder="Enter lead guest name"
                 className="h-8 text-xs"
               />
             </div>
@@ -269,7 +269,7 @@ export default function BulkBookingModal({
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 98..."
+                placeholder="Enter mobile number"
                 className="h-8 text-xs"
               />
             </div>
@@ -479,7 +479,7 @@ export default function BulkBookingModal({
               id="bulk-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Special requests, early check-in, meal plan..."
+              placeholder="Enter notes (optional)"
               className="h-8 text-xs"
             />
           </div>
