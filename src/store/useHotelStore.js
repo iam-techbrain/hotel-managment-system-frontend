@@ -997,7 +997,7 @@ export const useHotelStore = create((set, get) => ({
 
   openBookFromDrawer: (roomNumber) => {
     const targetRoom = get().rooms.find((r) => r.number === roomNumber);
-    const isHall = targetRoom?.type === 'Hall' || roomNumber === '101';
+    const isHall = targetRoom?.type === 'Hall';
     set({
       selectedRoomNumber: null,
       bookingModalMode: isHall ? 'hall' : 'room',

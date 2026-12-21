@@ -54,6 +54,7 @@ export default function RoomDetailDrawer({
   const typeMeta = room
     ? ROOM_TYPES[room.type] || ROOM_TYPES.Deluxe
     : ROOM_TYPES.Deluxe;
+  const isHall = Boolean(room && room.type === 'Hall');
 
   return (
     <Sheet open={Boolean(room)} onOpenChange={(open) => !open && onClose()}>

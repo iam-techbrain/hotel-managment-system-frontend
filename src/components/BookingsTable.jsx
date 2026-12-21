@@ -122,7 +122,6 @@ export default function BookingsTable({
     const rows = bookings.map((b) => {
       const isHall =
         b.bookingKind === 'hall' ||
-        b.roomNumber === '101' ||
         b.roomType === 'Hall';
       if (isHall) {
         hCount += 1;

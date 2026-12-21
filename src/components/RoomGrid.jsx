@@ -186,7 +186,7 @@ export default function RoomGrid({
       bookings
         .filter(
           (b) =>
-            (b.bookingKind === 'hall' || b.roomType === 'Hall' || b.roomNumber === '101') &&
+            (b.bookingKind === 'hall' || b.roomType === 'Hall') &&
             b.status !== 'Cancelled'
         )
         .map((b) => ({

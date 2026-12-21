@@ -99,7 +99,6 @@ export default function BulkBookingModal({
       rooms.filter(
         (r) =>
           r.type !== 'Hall' &&
-          r.number !== '101' &&
           r.status !== 'Cleaning/Maintenance'
       ),
     [rooms]
