@@ -357,7 +357,7 @@ export default function BookingsTable({
             </TabsTrigger>
             <TabsTrigger value="hall" className="gap-1 text-xs">
               <PartyPopper className="size-3.5" />
-              Hall 101 ({hallCount})
+              Hall ({hallCount})
             </TabsTrigger>
           </TabsList>
         </Tabs>

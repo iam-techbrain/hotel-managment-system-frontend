@@ -356,4 +356,20 @@ export const hotelApi = {
     request(`/developer/tables/${encodeURIComponent(table)}/format`, {
       method: 'POST',
     }),
+
+  getVapidPublicKey: () => request('/push/vapid-public-key'),
+  subscribePush: (subscription) =>
+    request('/push/subscribe', {
+      method: 'POST',
+      body: JSON.stringify({ subscription }),
+    }),
+  unsubscribePush: (endpoint) =>
+    request('/push/unsubscribe', {
+      method: 'POST',
+      body: JSON.stringify({ endpoint }),
+    }),
+  sendTestPush: () =>
+    request('/push/test', {
+      method: 'POST',
+    }),
 };

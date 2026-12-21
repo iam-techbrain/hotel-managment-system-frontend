@@ -10,8 +10,14 @@ import {
   Laptop,
   ChevronsUpDown,
   Check,
+  Download,
+  Bell,
+  BellRing,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useTheme } from 'next-themes';
+import { usePwaInstall, enablePushNotifications } from '@/lib/pwa';
+import { hotelApi } from '@/lib/api';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
@@ -50,6 +56,22 @@ export default function Header({
   canCreateBooking = true,
 }) {
   const { theme, setTheme } = useTheme();
+  const { canInstall, installApp } = usePwaInstall();
+  const [pushEnabled, setPushEnabled] = useState(() => {
+    if (typeof Notification === 'undefined') return false;
+    return Notification.permission === 'granted';
+  });
+
+  const handleEnablePush = async () => {
+    try {
+      await enablePushNotifications();
+      setPushEnabled(true);
+      await hotelApi.sendTestPush().catch(() => {});
+      toast.success('Mobile & browser push notifications enabled!');
+    } catch (err) {
+      toast.error(err?.message || 'Unable to enable push notifications');
+    }
+  };
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -113,8 +135,42 @@ export default function Header({
         </div>
       </div>
 
-      {/* Right: Live Date & Time + User Menu */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      {/* Right: Live Date & Time + PWA Install + Push + User Menu */}
+      <div className="flex flex-wrap items-center gap-2">
+        {canInstall && (
+          <Button
+            type="button"
+            size="sm"
+            onClick={installApp}
+            className="h-9 gap-1.5 text-xs"
+          >
+            <Download className="size-3.5" />
+            <span className="hidden sm:inline">Install App</span>
+          </Button>
+        )}
+
+        <Button
+          type="button"
+          variant={pushEnabled ? 'outline' : 'secondary'}
+          size="sm"
+          onClick={handleEnablePush}
+          className="h-9 gap-1.5 px-2.5 text-xs"
+          title={
+            pushEnabled
+              ? 'Push Notifications Active (Click to test)'
+              : 'Enable Push Notifications'
+          }
+        >
+          {pushEnabled ? (
+            <BellRing className="size-3.5 text-emerald-600" />
+          ) : (
+            <Bell className="size-3.5 text-primary" />
+          )}
+          <span className="hidden md:inline">
+            {pushEnabled ? 'Alerts On' : 'Enable Alerts'}
+          </span>
+        </Button>
+
         <div className="hidden sm:flex h-9 items-center gap-2.5 rounded-md border bg-muted/40 px-3 text-xs shadow-2xs">
           <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
           <span className="inline-flex items-center gap-1.5 font-medium text-foreground">

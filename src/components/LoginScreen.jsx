@@ -10,7 +10,9 @@ import {
   Eye,
   EyeOff,
   Users,
+  Download,
 } from 'lucide-react';
+import { usePwaInstall } from '@/lib/pwa';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,6 +45,7 @@ export default function LoginScreen({
   pmsSettings,
   onGoLanding,
 }) {
+  const { canInstall, installApp } = usePwaInstall();
   const loginableStaff = staffList.filter((u) => {
     const r = String(u.role || '').trim().toLowerCase();
     return r !== 'housekeeping' && r !== 'maintenance';
@@ -134,6 +137,17 @@ export default function LoginScreen({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {canInstall && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={installApp}
+                className="gap-1.5 text-xs"
+              >
+                <Download className="size-3.5" />
+                Install App
+              </Button>
+            )}
             {onGoLanding && (
               <Button
                 type="button"
