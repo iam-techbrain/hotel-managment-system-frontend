@@ -1,5 +1,6 @@
 import React, { useMemo, useEffect, useState } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import { subscribeRealtimeUpdates } from '@/lib/socket';
 import {
   useHotelStore,
   isAdminUser,
@@ -179,6 +180,13 @@ export default function App() {
   useEffect(() => {
     hydrateFromBackend();
   }, [hydrateFromBackend]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    return subscribeRealtimeUpdates(() => {
+      hydrateFromBackend();
+    }, currentUser?.role);
+  }, [isAuthenticated, currentUser?.role, hydrateFromBackend]);
 
   useEffect(() => {
     window.addEventListener('popstate', syncTabFromUrl);
