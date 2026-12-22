@@ -184,7 +184,7 @@ export default function App() {
   useEffect(() => {
     if (!isAuthenticated) return;
     return subscribeRealtimeUpdates(() => {
-      hydrateFromBackend();
+      hydrateFromBackend({ silent: true });
     }, currentUser?.role);
   }, [isAuthenticated, currentUser?.role, hydrateFromBackend]);
 

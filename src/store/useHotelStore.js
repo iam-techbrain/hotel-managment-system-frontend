@@ -252,8 +252,12 @@ export const useHotelStore = create((set, get) => ({
   },
 
   // Backend Hydration
-  hydrateFromBackend: async () => {
-    set({ isInitialLoading: true, apiError: '' });
+  hydrateFromBackend: async ({ silent = false } = {}) => {
+    if (!silent) {
+      set({ isInitialLoading: true, apiError: '' });
+    } else {
+      set({ apiError: '' });
+    }
     try {
       const authed = get().isAuthenticated;
       const [apiPublicAvailability, apiSettings, apiStaff] = await Promise.all([
@@ -336,7 +340,9 @@ export const useHotelStore = create((set, get) => ({
       set({ apiError: msg });
       toast.error(`Backend API error: ${msg}`);
     } finally {
-      set({ isInitialLoading: false });
+      if (!silent) {
+        set({ isInitialLoading: false });
+      }
     }
   },
 
