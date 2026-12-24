@@ -9,7 +9,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-export const PAYMENT_MODES = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'];
+export const PAYMENT_MODES = [
+  'Cash',
+  'UPI',
+  'Netbanking',
+  'Credit Card',
+  'Debit Card',
+];
 
 export default function PaymentModeFields({
   paymentMode = 'Cash',

@@ -22,6 +22,7 @@ import RoomAmenitiesBox, {
   DEFAULT_ROOM_AMENITIES,
 } from '@/components/RoomAmenitiesBox';
 import RoomImageInput from '@/components/RoomImageInput';
+import { PAYMENT_MODES } from '@/components/PaymentModeFields';
 
 const FIELD_CONFIGS = {
   room: {
@@ -71,6 +72,18 @@ const FIELD_CONFIGS = {
         label: 'Payment Status',
         type: 'select',
         options: ['Paid', 'Pay at Hotel', 'Pending'],
+      },
+      {
+        key: 'paymentMode',
+        label: 'Payment Mode',
+        type: 'select',
+        options: PAYMENT_MODES,
+      },
+      {
+        key: 'transactionId',
+        label: 'Transaction / UTR No.',
+        type: 'text',
+        showWhen: (s) => (s.paymentMode || 'Cash') !== 'Cash',
       },
       {
         key: 'status',
