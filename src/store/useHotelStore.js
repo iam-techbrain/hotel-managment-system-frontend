@@ -843,6 +843,10 @@ export const useHotelStore = create((set, get) => ({
       concession: payload.concession || 0,
       amount: payload.amount,
       paymentStatus: payload.paymentStatus,
+      paymentMode: payload.paymentMode || 'Cash',
+      transactionId: payload.transactionId || '',
+      companyName: payload.companyName || '',
+      companyGstin: payload.companyGstin || '',
       status: targetStatus,
       notes:
         payload.notes || `Created via Front Desk (${payload.sourceLabel})`,
@@ -855,20 +859,26 @@ export const useHotelStore = create((set, get) => ({
       // Keep optimistic local booking when running offline
     }
 
+    const shouldUpdateLiveRoomStatus =
+      targetStatus === 'Checked-In' ||
+      (targetStatus === 'Confirmed' && payload.checkIn <= TODAY_ISO);
+
     set((state) => ({
       bookings: [createdBooking, ...state.bookings],
-      rooms: state.rooms.map((r) =>
-        r.number === payload.roomNumber
-          ? {
-              ...r,
-              status: targetStatus === 'Confirmed' ? 'Reserved' : 'Occupied',
-              housekeepingNote:
-                targetStatus === 'Confirmed'
-                  ? `Reserved for ${payload.guestName}`
-                  : `Occupied by ${payload.guestName}`,
-            }
-          : r
-      ),
+      rooms: shouldUpdateLiveRoomStatus
+        ? state.rooms.map((r) =>
+            r.number === payload.roomNumber
+              ? {
+                  ...r,
+                  status: targetStatus === 'Confirmed' ? 'Reserved' : 'Occupied',
+                  housekeepingNote:
+                    targetStatus === 'Confirmed'
+                      ? `Reserved for ${payload.guestName}`
+                      : `Occupied by ${payload.guestName}`,
+                }
+              : r
+          )
+        : state.rooms,
       preselectedRoomForBooking: '',
     }));
     toast.success(

@@ -300,7 +300,216 @@ export default function RoomInvoiceModal({
   ]);
 
   const handlePrint = () => {
-    window.print();
+    if (!booking) return;
+    const isThermal = billFormat === 'thermal';
+    const isPaid = booking.paymentStatus === 'Paid';
+    const paidAmt = isPaid ? totals.grandTotal : 0;
+    const dueAmt = isPaid ? 0 : totals.grandTotal;
+
+    const lineItems = [
+      {
+        title: `Room ${booking.roomNumber} (${booking.roomType})`,
+        sub: `${formatShortDate(booking.checkIn)} to ${formatShortDate(booking.checkOut)} • ${booking.nights} Night(s)`,
+        qty: booking.nights || 1,
+        amt: totals.roomTotal,
+      },
+      ...activeLinkedTrips.map((t) => ({
+        title: `Driver: ${t.tripType}`,
+        sub: `${t.driverName} (${t.tripDate})`,
+        qty: 1,
+        amt: Number(t.amount || 0),
+      })),
+      ...activeLinkedOrders.map((o) => ({
+        title: `Restaurant #${o.code || o.id}`,
+        sub: Array.isArray(o.items)
+          ? o.items.map((i) => `${i.name}×${i.qty}`).join(', ')
+          : 'Cafeteria Order',
+        qty: 1,
+        amt: Number(o.totalAmount || 0),
+      })),
+      ...(totals.food > 0
+        ? [{ title: 'Food & Room Service', sub: 'Extra charges', qty: 1, amt: totals.food }]
+        : []),
+      ...(totals.extras > 0
+        ? [{ title: 'Laundry / Extra Bed', sub: 'Extra charges', qty: 1, amt: totals.extras }]
+        : []),
+    ];
+
+    const itemsHtml = lineItems
+      .map(
+        (it, i) => `
+      <tr>
+        <td style="padding:${isThermal ? '5px 2px' : '8px 6px'};border-bottom:1px ${isThermal ? 'dashed' : 'solid'} #e2e8f0;">
+          <div style="font-weight:600;">${isThermal ? `${i + 1}. ` : ''}${it.title}</div>
+          <div style="font-size:10px;color:#64748b;">${it.sub}</div>
+        </td>
+        <td style="padding:${isThermal ? '5px 2px' : '8px 6px'};text-align:center;border-bottom:1px ${isThermal ? 'dashed' : 'solid'} #e2e8f0;">${it.qty}</td>
+        <td style="padding:${isThermal ? '5px 2px' : '8px 6px'};text-align:right;font-weight:600;border-bottom:1px ${isThermal ? 'dashed' : 'solid'} #e2e8f0;">₹${Number(it.amt).toFixed(2)}</td>
+      </tr>`
+      )
+      .join('');
+
+    const b2bHtml =
+      booking.companyName || booking.companyGstin
+        ? `<div style="margin-top:4px;font-weight:600;color:#0f172a;">
+            ${booking.companyName ? `<div>Org: ${booking.companyName}</div>` : ''}
+            ${booking.companyGstin ? `<div style="font-family:monospace;">Guest GSTIN: ${booking.companyGstin}</div>` : ''}
+          </div>`
+        : '';
+
+    const sigHtml = activeSignature?.dataUrl
+      ? `<div style="margin-top:16px;text-align:${isThermal ? 'center' : 'right'};">
+          <img src="${activeSignature.dataUrl}" style="max-height:48px;object-fit:contain;" />
+          <div style="font-size:10px;color:#475569;">${activeSignature.label || 'Authorised Signatory'}</div>
+        </div>`
+      : '';
+
+    const html = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Invoice ${invoiceNumber}</title>
+<style>
+  @page { margin: ${isThermal ? '4mm' : '10mm'}; }
+  body {
+    font-family: ${isThermal ? "'Courier New', monospace" : "system-ui, -apple-system, sans-serif"};
+    margin: 0;
+    padding: ${isThermal ? '8px' : '18px'};
+    color: #09090b;
+    background: #fff;
+  }
+  .wrap { max-width: ${isThermal ? '300px' : '720px'}; margin: 0 auto; }
+  .head {
+    text-align: ${isThermal ? 'center' : 'left'};
+    display: ${isThermal ? 'block' : 'flex'};
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px ${isThermal ? 'dashed' : 'solid'} #0f172a;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .meta {
+    font-size: 11px;
+    background: ${isThermal ? 'transparent' : '#f8fafc'};
+    border: ${isThermal ? 'none' : '1px solid #e2e8f0'};
+    border-radius: 6px;
+    padding: ${isThermal ? '4px 0' : '10px 12px'};
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: ${isThermal ? '1fr' : '1fr 1fr'};
+    gap: 6px 14px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: ${isThermal ? '11px' : '12px'}; }
+  th {
+    text-align: left;
+    padding: 6px 4px;
+    border-bottom: 1.5px ${isThermal ? 'dashed' : 'solid'} #0f172a;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #475569;
+  }
+  .totals {
+    margin-top: 12px;
+    margin-left: auto;
+    width: ${isThermal ? '100%' : '260px'};
+    font-size: 12px;
+  }
+  .row { display: flex; justify-content: space-between; padding: 3px 0; }
+  .grand {
+    border-top: 2px ${isThermal ? 'dashed' : 'solid'} #0f172a;
+    margin-top: 6px;
+    padding-top: 6px;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .foot {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 10px;
+    color: #64748b;
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <div style="font-size:${isThermal ? '15px' : '19px'};font-weight:800;">${HOTEL_INFO.name}</div>
+      <div style="font-size:10px;color:#475569;">${HOTEL_INFO.address || ''}</div>
+      <div style="font-size:10px;color:#475569;">Ph: ${HOTEL_INFO.phone || ''}</div>
+      <div style="font-size:11px;font-weight:700;">GSTIN: ${hotelGstin}</div>
+    </div>
+    <div style="text-align:${isThermal ? 'center' : 'right'};margin-top:${isThermal ? '6px' : '0'};">
+      <div style="font-size:12px;font-weight:800;">TAX INVOICE / STAY BILL</div>
+      <div style="font-size:11px;font-family:monospace;"><strong>${invoiceNumber}</strong></div>
+      <div style="font-size:10px;color:#475569;">Date: ${booking.checkIn || TODAY_ISO}</div>
+    </div>
+  </div>
+
+  <div class="meta">
+    <div>
+      <div><strong>Guest:</strong> ${booking.guestName}</div>
+      <div><strong>Phone:</strong> ${booking.phone || '—'}</div>
+      ${b2bHtml}
+    </div>
+    <div style="text-align:${isThermal ? 'left' : 'right'};">
+      <div><strong>Room:</strong> ${booking.roomNumber} (${booking.roomType})</div>
+      <div><strong>Stay:</strong> ${formatShortDate(booking.checkIn)} &rarr; ${formatShortDate(booking.checkOut)} (${booking.nights}N)</div>
+      <div><strong>Status:</strong> ${booking.paymentStatus} (${booking.paymentMode || 'Cash'})</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Description</th>
+        <th style="text-align:center;">Qty</th>
+        <th style="text-align:right;">Amount</th>
+      </tr>
+    </thead>
+    <tbody>${itemsHtml}</tbody>
+  </table>
+
+  <div class="totals">
+    <div class="row"><span>Subtotal</span><span>₹${totals.subtotal.toFixed(2)}</span></div>
+    ${totals.disc > 0 ? `<div class="row" style="color:#059669;"><span>Concession</span><span>- ₹${totals.disc.toFixed(2)}</span></div>` : ''}
+    ${includeGst ? `<div class="row"><span>CGST (${cgstRate}%)</span><span>₹${totals.cgst.toFixed(2)}</span></div><div class="row"><span>SGST (${sgstRate}%)</span><span>₹${totals.sgst.toFixed(2)}</span></div>` : ''}
+    <div class="row grand"><span>GRAND TOTAL</span><span>₹${totals.grandTotal.toFixed(2)}</span></div>
+    <div class="row"><span>Paid</span><span>₹${paidAmt.toFixed(2)}</span></div>
+    ${dueAmt > 0 ? `<div class="row" style="color:#dc2626;font-weight:700;"><span>Balance Due</span><span>₹${dueAmt.toFixed(2)}</span></div>` : ''}
+  </div>
+
+  ${sigHtml}
+  <div class="foot">Thank you for staying with ${HOTEL_INFO.name}!</div>
+</div>
+</body>
+</html>`;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (doc) {
+      doc.open();
+      doc.write(html);
+      doc.close();
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        setTimeout(() => iframe.remove(), 1500);
+      }, 200);
+    } else {
+      iframe.remove();
+      window.print();
+    }
   };
 
   return (
