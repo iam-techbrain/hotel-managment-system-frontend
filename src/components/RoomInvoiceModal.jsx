@@ -6,7 +6,13 @@ import {
   CheckCircle2,
   CreditCard,
   FileText,
+  MessageCircle,
+  Copy,
+  Check,
+  Download,
 } from 'lucide-react';
+import { toast } from 'sonner';
+import { generateInvoiceShareCard } from '@/lib/invoiceShareCard';
 import {
   Dialog,
   DialogContent,
@@ -104,6 +110,11 @@ export default function RoomInvoiceModal({
   const [discount, setDiscount] = useState(0);
   const [includeGst, setIncludeGst] = useState(defaultGst);
   const [billFormat, setBillFormat] = useState('standard'); // 'standard' | 'thermal'
+  const [billCompanyName, setBillCompanyName] = useState('');
+  const [billCompanyGstin, setBillCompanyGstin] = useState('');
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [shareCard, setShareCard] = useState(null);
+  const [copiedCard, setCopiedCard] = useState(false);
 
   useEffect(() => {
     if (booking) {
@@ -111,6 +122,11 @@ export default function RoomInvoiceModal({
       setExtraCharges(0);
       setDiscount(booking.concession || 0);
       setIncludeGst(defaultGst);
+      setBillCompanyName(booking.companyName || '');
+      setBillCompanyGstin(booking.companyGstin || '');
+      setIsShareOpen(false);
+      setShareCard(null);
+      setCopiedCard(false);
       setIncludedTripIds(linkedTrips.map((t) => t.id));
       // Only auto-include unpaid / room-bill restaurant orders; already Paid orders stay unchecked
       setIncludedOrderIds(
@@ -349,11 +365,13 @@ export default function RoomInvoiceModal({
       )
       .join('');
 
+    const orgName = billCompanyName.trim();
+    const orgGstin = billCompanyGstin.trim().toUpperCase();
     const b2bHtml =
-      booking.companyName || booking.companyGstin
+      orgName || orgGstin
         ? `<div style="margin-top:4px;font-weight:600;color:#0f172a;">
-            ${booking.companyName ? `<div>Org: ${booking.companyName}</div>` : ''}
-            ${booking.companyGstin ? `<div style="font-family:monospace;">Guest GSTIN: ${booking.companyGstin}</div>` : ''}
+            ${orgName ? `<div>Company: ${orgName}</div>` : ''}
+            ${orgGstin ? `<div style="font-family:monospace;">Buyer GSTIN: ${orgGstin}</div>` : ''}
           </div>`
         : '';
 
@@ -512,7 +530,118 @@ export default function RoomInvoiceModal({
     }
   };
 
+  const handleOpenShare = async () => {
+    if (!booking) return;
+    setIsShareOpen(true);
+    setCopiedCard(false);
+    try {
+      const shareItems = [
+        {
+          title: `Room ${booking.roomNumber} (${booking.roomType})`,
+          sub: `${formatShortDate(booking.checkIn)} to ${formatShortDate(booking.checkOut)} • ${booking.nights} Night(s)`,
+          amt: totals.roomTotal,
+        },
+        ...activeLinkedTrips.map((t) => ({
+          title: `Driver: ${t.tripType}`,
+          sub: `${t.driverName} (${t.tripDate})`,
+          amt: Number(t.amount || 0),
+        })),
+        ...activeLinkedOrders.map((o) => ({
+          title: `Restaurant #${o.code || o.id}`,
+          sub: Array.isArray(o.items)
+            ? o.items.map((i) => `${i.name}x${i.qty}`).join(', ')
+            : 'Cafeteria Order',
+          amt: Number(o.totalAmount || 0),
+        })),
+        ...(totals.food > 0
+          ? [{ title: 'Food & Room Service', sub: 'Extra charges', amt: totals.food }]
+          : []),
+        ...(totals.extras > 0
+          ? [{ title: 'Laundry / Extra Bed', sub: 'Extra charges', amt: totals.extras }]
+          : []),
+      ];
+
+      const card = await generateInvoiceShareCard({
+        hotelName: pmsSettings?.hotelName || HOTEL_INFO.name,
+        hotelAddress: HOTEL_INFO.address || '',
+        hotelPhone: HOTEL_INFO.phone || '',
+        hotelGstin,
+        invoiceNumber,
+        booking,
+        companyName: billCompanyName.trim(),
+        companyGstin: billCompanyGstin.trim().toUpperCase(),
+        items: shareItems,
+        totals,
+        includeGst,
+        cgstRate,
+        sgstRate,
+      });
+      setShareCard(card);
+    } catch {
+      toast.error('Failed to generate WhatsApp bill image');
+    }
+  };
+
+  const handleDownloadCard = () => {
+    if (!shareCard?.dataUrl || !booking) return;
+    const a = document.createElement('a');
+    a.href = shareCard.dataUrl;
+    a.download = `bill-${invoiceNumber || booking.id}.png`;
+    a.click();
+    toast.success('Bill image downloaded');
+  };
+
+  const handleCopyCardImage = async () => {
+    if (!shareCard?.blob) return;
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([
+          new window.ClipboardItem({ 'image/png': shareCard.blob }),
+        ]);
+        setCopiedCard(true);
+        toast.success('Bill image copied — paste directly in WhatsApp!');
+      } else {
+        toast.info('Copy not supported here — use Download PNG or Share.');
+      }
+    } catch {
+      toast.error('Could not copy image to clipboard');
+    }
+  };
+
+  const handleShareWhatsApp = async () => {
+    if (!booking) return;
+    const hotelTitle = pmsSettings?.hotelName || HOTEL_INFO.name;
+    const simpleText = `${hotelTitle} - Stay Bill ${invoiceNumber} (₹${totals.grandTotal.toFixed(2)})`;
+
+    if (shareCard?.blob && navigator.share && navigator.canShare) {
+      const file = new File([shareCard.blob], `bill-${invoiceNumber}.png`, {
+        type: 'image/png',
+      });
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: simpleText,
+            text: simpleText,
+          });
+          return;
+        } catch {
+          // Fall through to wa.me
+        }
+      }
+    }
+
+    const digits = String(booking.phone || '').replace(/\D/g, '');
+    const waPhone =
+      digits.length === 10 ? `91${digits}` : digits.length >= 11 ? digits : '';
+    const waUrl = waPhone
+      ? `https://wa.me/${waPhone}?text=${encodeURIComponent(simpleText)}`
+      : `https://wa.me/?text=${encodeURIComponent(simpleText)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  };
+
   return (
+    <>
     <Dialog open={Boolean(booking)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="invoice-printable max-h-[92vh] overflow-y-auto p-0 sm:max-w-2xl">
         {booking && (
@@ -557,6 +686,15 @@ export default function RoomInvoiceModal({
                     Thermal POS
                   </button>
                 </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleOpenShare}
+                  className="gap-1.5 border-emerald-500/40 text-xs text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+                >
+                  <MessageCircle className="size-3.5" />
+                  WhatsApp
+                </Button>
                 <Button size="sm" onClick={handlePrint} className="gap-1.5 text-xs">
                   <Printer className="size-3.5" />
                   Print / Save PDF
@@ -639,6 +777,41 @@ export default function RoomInvoiceModal({
                         value={discount}
                         onChange={(e) => setDiscount(e.target.value)}
                         className="h-8 bg-background text-xs font-semibold"
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="bill-company-thermal"
+                        className="text-[11px] text-muted-foreground"
+                      >
+                        Company / Org Name (B2B)
+                      </Label>
+                      <Input
+                        id="bill-company-thermal"
+                        type="text"
+                        value={billCompanyName}
+                        onChange={(e) => setBillCompanyName(e.target.value)}
+                        placeholder="Enter company / organization name"
+                        className="h-8 bg-background text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="bill-gstin-thermal"
+                        className="text-[11px] text-muted-foreground"
+                      >
+                        Buyer GSTIN (15-digit)
+                      </Label>
+                      <Input
+                        id="bill-gstin-thermal"
+                        type="text"
+                        maxLength={15}
+                        value={billCompanyGstin}
+                        onChange={(e) => setBillCompanyGstin(e.target.value.toUpperCase())}
+                        placeholder="Enter GSTIN"
+                        className="h-8 bg-background font-mono text-xs uppercase"
                       />
                     </div>
                   </div>
@@ -734,14 +907,14 @@ export default function RoomInvoiceModal({
                           <span>{booking.checkIn || TODAY_ISO}</span>
                         </div>
                         <p>Guest: {booking.guestName}</p>
-                        {booking.companyName && (
+                        {billCompanyName.trim() && (
                           <p className="font-semibold">
-                            Org: {booking.companyName}
+                            Company: {billCompanyName.trim()}
                           </p>
                         )}
-                        {booking.companyGstin && (
+                        {billCompanyGstin.trim() && (
                           <p className="font-semibold">
-                            Guest GSTIN: {booking.companyGstin}
+                            Buyer GSTIN: {billCompanyGstin.trim().toUpperCase()}
                           </p>
                         )}
                         <p>Phone: {booking.phone || '—'}</p>
@@ -894,16 +1067,16 @@ export default function RoomInvoiceModal({
                   <p className="text-xs text-muted-foreground">
                     {booking.phone}
                   </p>
-                  {(booking.companyName || booking.companyGstin) && (
+                  {(billCompanyName.trim() || billCompanyGstin.trim()) && (
                     <div className="mt-1.5 space-y-0.5 text-xs">
-                      {booking.companyName && (
+                      {billCompanyName.trim() && (
                         <p className="font-semibold text-foreground">
-                          {booking.companyName}
+                          Company: {billCompanyName.trim()}
                         </p>
                       )}
-                      {booking.companyGstin && (
+                      {billCompanyGstin.trim() && (
                         <p className="font-mono text-[11px] text-muted-foreground">
-                          GSTIN: {booking.companyGstin}
+                          Buyer GSTIN: {billCompanyGstin.trim().toUpperCase()}
                         </p>
                       )}
                     </div>
@@ -1009,6 +1182,41 @@ export default function RoomInvoiceModal({
                       value={discount}
                       onChange={(e) => setDiscount(e.target.value)}
                       className="h-8 bg-background text-xs font-semibold"
+                    />
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="bill-company-std"
+                      className="text-[11px] text-muted-foreground"
+                    >
+                      Company / Org Name (B2B)
+                    </Label>
+                    <Input
+                      id="bill-company-std"
+                      type="text"
+                      value={billCompanyName}
+                      onChange={(e) => setBillCompanyName(e.target.value)}
+                      placeholder="Enter company / organization name"
+                      className="h-8 bg-background text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="bill-gstin-std"
+                      className="text-[11px] text-muted-foreground"
+                    >
+                      Buyer GSTIN (15-digit)
+                    </Label>
+                    <Input
+                      id="bill-gstin-std"
+                      type="text"
+                      maxLength={15}
+                      value={billCompanyGstin}
+                      onChange={(e) => setBillCompanyGstin(e.target.value.toUpperCase())}
+                      placeholder="Enter GSTIN"
+                      className="h-8 bg-background font-mono text-xs uppercase"
                     />
                   </div>
                 </div>
@@ -1219,5 +1427,81 @@ export default function RoomInvoiceModal({
         )}
       </DialogContent>
     </Dialog>
+
+    {/* WhatsApp Bill Share Modal */}
+    <Dialog
+      open={isShareOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          setIsShareOpen(false);
+          setShareCard(null);
+        }
+      }}
+    >
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-base">
+            <MessageCircle className="size-4 text-emerald-600" />
+            Share Stay Bill on WhatsApp
+          </DialogTitle>
+          <DialogDescription className="text-xs">
+            Send this visual receipt image on WhatsApp ({invoiceNumber} • {booking?.guestName})
+          </DialogDescription>
+        </DialogHeader>
+
+        {shareCard?.dataUrl ? (
+          <div className="space-y-4">
+            <div className="overflow-hidden rounded-xl border bg-slate-100 p-2 dark:bg-slate-900">
+              <img
+                src={shareCard.dataUrl}
+                alt="WhatsApp Bill Card"
+                className="mx-auto max-h-[55vh] w-auto rounded-lg object-contain shadow-sm"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCopyCardImage}
+                className="gap-1.5 text-xs"
+              >
+                {copiedCard ? (
+                  <Check className="size-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="size-3.5" />
+                )}
+                {copiedCard ? 'Copied!' : 'Copy Image'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleDownloadCard}
+                className="gap-1.5 text-xs"
+              >
+                <Download className="size-3.5" />
+                Download PNG
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleShareWhatsApp}
+                className="gap-1.5 bg-emerald-600 text-xs text-white hover:bg-emerald-700"
+              >
+                <MessageCircle className="size-3.5" />
+                Share on WhatsApp
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="py-10 text-center text-xs text-muted-foreground">
+            Generating bill card...
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

@@ -951,6 +951,7 @@ export default function App() {
       <AdminEditDialog
         target={editTarget}
         availableAmenities={pmsSettings?.roomAmenities}
+        channels={channels}
         onClose={() => setEditTarget(null)}
         onSave={handleSaveAdminEdit}
       />

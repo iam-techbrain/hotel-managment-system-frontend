@@ -759,7 +759,7 @@ export default function BookingsTable({
                             <Button
                               variant="outline"
                               size="xs"
-                              onClick={() => onEditBooking(row)}
+                              onClick={() => onEditBooking(row.raw || row)}
                               className="h-7 w-7 p-0"
                               title="Edit Booking"
                             >
@@ -836,7 +836,7 @@ export default function BookingsTable({
                             <Button
                               variant="outline"
                               size="xs"
-                              onClick={() => onEditBooking(row)}
+                              onClick={() => onEditBooking(row.raw || row)}
                               className="h-7 w-7 p-0"
                               title="Edit Hall Booking"
                             >

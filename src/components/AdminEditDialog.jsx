@@ -47,13 +47,21 @@ const FIELD_CONFIGS = {
     ],
   },
   booking: {
-    title: (item) => `Edit Booking #${item.id}`,
-    description: 'Update guest details, dates, room/hall, amount, or status.',
+    title: (item) =>
+      `${item.bookingKind === 'hall' ? 'Edit Hall Booking' : 'Edit Room Booking'} #${item.code || item.id}`,
+    description: 'Update guest details, dates, room, amount, or status.',
     fields: [
-      { key: 'guestName', label: 'Guest / Organizer Name', type: 'text' },
+      { key: 'guestName', label: 'Guest Name', type: 'text' },
       { key: 'phone', label: 'Phone Number', type: 'text' },
-      { key: 'roomNumber', label: 'Room / Hall Number', type: 'text' },
-      { key: 'sourceLabel', label: 'Booking Source', type: 'text' },
+      { key: 'companyName', label: 'Company / Org Name', type: 'text' },
+      { key: 'companyGstin', label: 'Buyer GSTIN (15-digit)', type: 'text' },
+      { key: 'roomNumber', label: 'Room Number', type: 'text' },
+      {
+        key: 'sourceLabel',
+        label: 'Booking Source',
+        type: 'select',
+        options: 'bookingSources',
+      },
       { key: 'checkIn', label: 'Check-In Date', type: 'date' },
       { key: 'checkOut', label: 'Check-Out Date', type: 'date' },
       { key: 'amount', label: 'Total Amount (₹)', type: 'number' },
@@ -255,6 +263,7 @@ const FIELD_CONFIGS = {
 export default function AdminEditDialog({
   target,
   availableAmenities = DEFAULT_ROOM_AMENITIES,
+  channels = [],
   onClose,
   onSave,
 }) {
@@ -290,6 +299,12 @@ export default function AdminEditDialog({
     } else if (target.type === 'booking') {
       payload.amount = Number(payload.amount) || 0;
       payload.concession = Number(payload.concession) || 0;
+      const matchedChannel = channels.find(
+        (c) =>
+          String(c.label || '').toLowerCase() ===
+          String(payload.sourceLabel || '').toLowerCase()
+      );
+      payload.channel = matchedChannel ? matchedChannel.id : 'DIRECT';
     } else if (target.type === 'menu') {
       payload.price = Number(payload.price) || 0;
     } else if (target.type === 'order') {
@@ -322,7 +337,23 @@ export default function AdminEditDialog({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {config.fields
               .filter((f) => !f.showWhen || f.showWhen(formState))
-              .map((f) => (
+              .map((f) => {
+                const resolvedOptions =
+                  f.options === 'bookingSources'
+                    ? Array.from(
+                        new Set([
+                          'Walk-in',
+                          'Phone Call',
+                          'Corporate',
+                          ...channels
+                            .filter((c) => c.active !== false && c.id !== 'DIRECT')
+                            .map((c) => c.label)
+                            .filter(Boolean),
+                          ...(formState.sourceLabel ? [formState.sourceLabel] : []),
+                        ])
+                      )
+                    : f.options;
+                return (
               <div
                 key={f.key}
                 className={`min-w-0 space-y-1.5 ${f.full ? 'sm:col-span-2' : ''}`}
@@ -330,7 +361,7 @@ export default function AdminEditDialog({
                 <Label className="text-xs">{f.label}</Label>
                 {f.type === 'select' ? (
                   <Select
-                    value={String(formState[f.key] ?? f.options[0])}
+                    value={String(formState[f.key] ?? resolvedOptions[0])}
                     onValueChange={(val) =>
                       setFormState((prev) => ({ ...prev, [f.key]: val }))
                     }
@@ -339,7 +370,7 @@ export default function AdminEditDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {f.options.map((opt) => (
+                      {resolvedOptions.map((opt) => (
                         <SelectItem key={opt} value={opt} className="text-xs">
                           {opt}
                         </SelectItem>
@@ -359,7 +390,8 @@ export default function AdminEditDialog({
                   />
                 )}
               </div>
-            ))}
+                );
+              })}
           </div>
 
           {target.type === 'room' && formState.type !== 'Hall' && (
