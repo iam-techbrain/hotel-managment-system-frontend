@@ -1478,7 +1478,7 @@ export default function RoomInvoiceModal({
               <img
                 src={shareCard.dataUrl}
                 alt="WhatsApp Bill Card"
-                className="mx-auto max-h-[55vh] w-auto rounded-lg object-contain shadow-sm"
+                className="mx-auto max-h-[62vh] w-auto rounded-lg object-contain shadow-sm"
               />
             </div>
 

@@ -78,9 +78,9 @@ export async function generateInvoiceShareCard({
   const dueLines = booking.paymentStatus !== 'Paid' ? 1 : 0;
 
   const height =
-    455 +
+    575 +
     extraInfoLines * 22 +
-    items.length * 38 +
+    items.length * 40 +
     (gstLines + discLines + dueLines) * 22;
 
   const scale = 2;
