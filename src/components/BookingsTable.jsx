@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import DateFilterBar from '@/components/DateFilterBar';
-import { matchesDateRange } from '@/lib/dateFilter';
+import { matchesStayRange } from '@/lib/dateFilter';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -241,7 +241,13 @@ export default function BookingsTable({
       const matchesStatus =
         statusFilter === 'All Statuses' || row.status === statusFilter;
 
-      const matchesDate = matchesDateRange(row.sortDate, dateFilter);
+      const matchesDate =
+        (dateFilter.mode === 'today' && row.status === 'Checked-In') ||
+        matchesStayRange(
+          row.raw?.checkIn || row.sortDate,
+          row.raw?.checkOut || row.raw?.checkIn || row.sortDate,
+          dateFilter
+        );
 
       return matchesQuery && matchesChannel && matchesStatus && matchesDate;
     });

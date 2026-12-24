@@ -327,7 +327,18 @@ export default function DriverDispatchView({
   };
 
   const dateFilteredTrips = useMemo(
-    () => trips.filter((t) => matchesDateRange(t.tripDate, dateFilter)),
+    () =>
+      trips.filter((t) => {
+        if (
+          dateFilter.mode === 'today' &&
+          (t.status === 'En Route' ||
+            t.status === 'Scheduled' ||
+            t.status === 'Dispatched')
+        ) {
+          return true;
+        }
+        return matchesDateRange(t.tripDate, dateFilter);
+      }),
     [trips, dateFilter]
   );
 

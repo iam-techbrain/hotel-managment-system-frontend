@@ -96,9 +96,19 @@ export default function CafeteriaDiningView({
 
   const filteredOrders = useMemo(
     () =>
-      orders.filter((o) =>
-        matchesDateRange(o.orderDate || TODAY_ISO, dateFilter)
-      ),
+      orders.filter((o) => {
+        if (
+          dateFilter.mode === 'today' &&
+          (o.status === 'Pending' ||
+            o.status === 'Preparing' ||
+            o.status === 'Ready' ||
+            o.paymentStatus === 'Pending' ||
+            o.paymentStatus === 'Pay in Bill')
+        ) {
+          return true;
+        }
+        return matchesDateRange(o.orderDate || TODAY_ISO, dateFilter);
+      }),
     [orders, dateFilter]
   );
 
