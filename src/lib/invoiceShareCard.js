@@ -106,7 +106,7 @@ export async function generateInvoiceShareCard({
   ctx.fillStyle = '#475569';
   ctx.font = '12px "Courier New", monospace';
   if (hotelAddress) {
-    ctx.fillText(hotelAddress, width / 2, y);
+    ctx.fillText(`Address: ${hotelAddress}`, width / 2, y);
     y += 17;
   }
   if (hotelPhone) {

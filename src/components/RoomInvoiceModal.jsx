@@ -466,7 +466,7 @@ export default function RoomInvoiceModal({
   <div class="head">
     <div>
       <div style="font-size:${isThermal ? '15px' : '19px'};font-weight:800;">${hotelName}</div>
-      <div style="font-size:10px;color:#475569;">${hotelAddress}</div>
+      <div style="font-size:10px;color:#475569;">Address: ${hotelAddress}</div>
       <div style="font-size:10px;color:#475569;">Ph: ${hotelPhone}</div>
       <div style="font-size:11px;font-weight:700;">GSTIN: ${hotelGstin}</div>
     </div>
@@ -905,7 +905,7 @@ export default function RoomInvoiceModal({
                         <p className="text-[13px]">TAX INVOICE / STAY BILL</p>
                         <p className="text-[12px]">{hotelName}</p>
                         <p className="text-[10px] font-normal text-zinc-600">
-                          {hotelAddress}
+                          Address: {hotelAddress}
                         </p>
                         <p className="text-[10px] font-normal text-zinc-600">
                           Ph: {hotelPhone}
@@ -1057,7 +1057,7 @@ export default function RoomInvoiceModal({
                       {hotelName}
                     </h2>
                     <p className="text-[11px] text-muted-foreground">
-                      {hotelAddress} • Ph: {hotelPhone}
+                      Address: {hotelAddress} • Ph: {hotelPhone}
                     </p>
                     <p className="text-xs font-medium text-muted-foreground">
                       Tax Invoice • GSTIN: {hotelGstin}
