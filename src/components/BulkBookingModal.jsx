@@ -55,6 +55,8 @@ export default function BulkBookingModal({
   const [guestName, setGuestName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [companyName, setCompanyName] = useState('');
+  const [companyGstin, setCompanyGstin] = useState('');
   const [channel, setChannel] = useState(activeChannels[0]?.id || 'DIRECT');
   const [status, setStatus] = useState('Confirmed');
   const [checkIn, setCheckIn] = useState(TODAY_ISO);
@@ -73,6 +75,8 @@ export default function BulkBookingModal({
       setGuestName('');
       setPhone('');
       setEmail('');
+      setCompanyName('');
+      setCompanyGstin('');
       setChannel(activeChannels[0]?.id || 'DIRECT');
       setStatus('Confirmed');
       setCheckIn(TODAY_ISO);
@@ -196,6 +200,8 @@ export default function BulkBookingModal({
         guestName: guestName.trim(),
         phone: phone.trim(),
         email: email.trim(),
+        companyName: companyName.trim(),
+        companyGstin: companyGstin.trim().toUpperCase(),
         channel,
         sourceLabel: chObj?.label || 'Walk-in',
         status,
@@ -270,6 +276,33 @@ export default function BulkBookingModal({
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Enter mobile number"
                 className="h-8 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="bulk-company-name" className="text-xs">
+                Organization / Company Name
+              </Label>
+              <Input
+                id="bulk-company-name"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                placeholder="Enter company name (optional)"
+                className="h-8 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="bulk-company-gstin" className="text-xs">
+                Organization GSTIN
+              </Label>
+              <Input
+                id="bulk-company-gstin"
+                maxLength={15}
+                value={companyGstin}
+                onChange={(e) => setCompanyGstin(e.target.value.toUpperCase())}
+                placeholder="15-digit GSTIN (optional)"
+                className="h-8 font-mono text-xs uppercase"
               />
             </div>
 

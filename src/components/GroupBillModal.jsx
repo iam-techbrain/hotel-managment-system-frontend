@@ -252,6 +252,7 @@ export default function GroupBillModal({
       <div style="font-size:14px;font-weight:800;">MASTER GROUP INVOICE</div>
       <div style="font-size:12px;">Group ID: <strong>${groupId}</strong></div>
       <div style="font-size:11px;color:#475569;">${groupName} • ${lead.guestName} (${lead.phone})</div>
+      ${lead.companyName || lead.companyGstin ? `<div style="font-size:11px;color:#0f172a;font-weight:600;">${[lead.companyName, lead.companyGstin ? `GSTIN: ${lead.companyGstin}` : ''].filter(Boolean).join(' • ')}</div>` : ''}
     </div>
   </div>
   <table>
@@ -284,6 +285,16 @@ export default function GroupBillModal({
               <DialogDescription className="text-xs">
                 {groupId} • Lead: {lead.guestName} ({lead.phone}) •{' '}
                 {groupBookings.length} Room(s)
+                {(lead.companyName || lead.companyGstin) && (
+                  <span className="mt-0.5 block font-medium text-foreground">
+                    {[
+                      lead.companyName,
+                      lead.companyGstin ? `GSTIN: ${lead.companyGstin}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' • ')}
+                  </span>
+                )}
               </DialogDescription>
             </div>
             <Badge variant="secondary" className="font-mono text-xs">

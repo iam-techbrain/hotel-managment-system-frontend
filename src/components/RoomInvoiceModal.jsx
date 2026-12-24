@@ -50,6 +50,15 @@ export default function RoomInvoiceModal({
   const totalGstRate = Math.round((cgstRate + sgstRate) * 100) / 100;
   const hotelGstin = pmsSettings?.gstin || '29AABCD1234E1Z5';
 
+  const invoiceNumber = useMemo(() => {
+    if (!booking) return '';
+    const rawCode = String(booking.code || '').trim();
+    if (rawCode && rawCode !== booking.id) {
+      return `INV-${rawCode.replace(/^(WLK|HALL|GRP)-/i, '')}`;
+    }
+    return `INV-${String(booking.id || '').slice(0, 8).toUpperCase()}`;
+  }, [booking]);
+
   const activeSignature = useMemo(() => {
     const list = Array.isArray(pmsSettings?.signatures)
       ? pmsSettings.signatures
@@ -500,16 +509,32 @@ export default function RoomInvoiceModal({
                       <div className="text-center font-bold uppercase tracking-wide">
                         <p className="text-[13px]">TAX INVOICE / STAY BILL</p>
                         <p className="text-[12px]">{HOTEL_INFO.name}</p>
+                        <p className="text-[10px] font-normal text-zinc-600">
+                          {HOTEL_INFO.address} • Ph: {HOTEL_INFO.phone}
+                        </p>
+                        <p className="text-[11px] font-bold">
+                          GSTIN: {hotelGstin}
+                        </p>
                       </div>
 
                       <div className="my-2.5 border-t border-dashed border-zinc-400" />
 
                       <div className="space-y-0.5 text-[11px]">
                         <div className="flex justify-between gap-2">
-                          <span>Bill: INV-{booking.id}</span>
+                          <span>Bill: {invoiceNumber}</span>
                           <span>{booking.checkIn || TODAY_ISO}</span>
                         </div>
                         <p>Guest: {booking.guestName}</p>
+                        {booking.companyName && (
+                          <p className="font-semibold">
+                            Org: {booking.companyName}
+                          </p>
+                        )}
+                        {booking.companyGstin && (
+                          <p className="font-semibold">
+                            Guest GSTIN: {booking.companyGstin}
+                          </p>
+                        )}
                         <p>Phone: {booking.phone || '—'}</p>
                         <p className="font-bold">
                           Room: {booking.roomNumber} ({booking.roomType})
@@ -642,7 +667,7 @@ export default function RoomInvoiceModal({
                     Invoice Number
                   </p>
                   <p className="font-mono text-sm font-bold">
-                    INV-{booking.id}
+                    {invoiceNumber}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     Date: {formatShortDate(TODAY_ISO)} 2026
@@ -660,6 +685,20 @@ export default function RoomInvoiceModal({
                   <p className="text-xs text-muted-foreground">
                     {booking.phone}
                   </p>
+                  {(booking.companyName || booking.companyGstin) && (
+                    <div className="mt-1.5 space-y-0.5 text-xs">
+                      {booking.companyName && (
+                        <p className="font-semibold text-foreground">
+                          {booking.companyName}
+                        </p>
+                      )}
+                      {booking.companyGstin && (
+                        <p className="font-mono text-[11px] text-muted-foreground">
+                          GSTIN: {booking.companyGstin}
+                        </p>
+                      )}
+                    </div>
+                  )}
                   <div className="mt-2">
                     <ChannelBadge
                       channelKey={booking.channel}

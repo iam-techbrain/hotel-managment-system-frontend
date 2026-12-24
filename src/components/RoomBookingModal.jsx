@@ -122,6 +122,8 @@ export default function RoomBookingModal({
   const [paymentMode, setPaymentMode] = useState('Cash');
   const [transactionId, setTransactionId] = useState('');
   const [guests, setGuests] = useState([createEmptyGuest()]);
+  const [companyName, setCompanyName] = useState('');
+  const [companyGstin, setCompanyGstin] = useState('');
   const [concession, setConcession] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
@@ -159,6 +161,8 @@ export default function RoomBookingModal({
       setPaymentMode('Cash');
       setTransactionId('');
       setGuests([createEmptyGuest()]);
+      setCompanyName('');
+      setCompanyGstin('');
       setConcession('');
       setNotes('');
       setError('');
@@ -288,6 +292,8 @@ export default function RoomBookingModal({
       paymentStatus,
       paymentMode,
       transactionId: transactionId.trim(),
+      companyName: companyName.trim(),
+      companyGstin: companyGstin.trim().toUpperCase(),
       sourceLabel,
       notes: notes.trim(),
     });
@@ -693,6 +699,36 @@ export default function RoomBookingModal({
                     </div>
                   );
                 })}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="booking-company-name" className="text-[11px] font-medium text-muted-foreground">
+                    Organization / Company Name (Optional)
+                  </Label>
+                  <Input
+                    id="booking-company-name"
+                    type="text"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    placeholder="Enter company / organization name"
+                    className="h-8 bg-background text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="booking-company-gstin" className="text-[11px] font-medium text-muted-foreground">
+                    Organization GSTIN (Optional)
+                  </Label>
+                  <Input
+                    id="booking-company-gstin"
+                    type="text"
+                    maxLength={15}
+                    value={companyGstin}
+                    onChange={(e) => setCompanyGstin(e.target.value.toUpperCase())}
+                    placeholder="15-digit GSTIN (for B2B bill)"
+                    className="h-8 bg-background font-mono text-xs uppercase"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
