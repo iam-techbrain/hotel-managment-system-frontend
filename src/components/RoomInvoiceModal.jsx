@@ -56,6 +56,17 @@ export default function RoomInvoiceModal({
   const totalGstRate = Math.round((cgstRate + sgstRate) * 100) / 100;
   const hotelGstin = pmsSettings?.gstin || '29AABCD1234E1Z5';
 
+  const hotelName = pmsSettings?.hotelName || HOTEL_INFO.name;
+  const hotelAddress = pmsSettings?.hotelAddress || HOTEL_INFO.address;
+  const hotelPhone = pmsSettings?.hotelPhone || HOTEL_INFO.phone;
+  const billDateDisplay = new Date().toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const checkInTimeDisplay = booking?.checkInTime || '12:00 PM';
+  const checkOutTimeDisplay = booking?.checkOutTime || '11:00 AM';
+
   const invoiceNumber = useMemo(() => {
     if (!booking) return '';
     const rawCode = String(booking.code || '').trim();
@@ -454,15 +465,15 @@ export default function RoomInvoiceModal({
 <div class="wrap">
   <div class="head">
     <div>
-      <div style="font-size:${isThermal ? '15px' : '19px'};font-weight:800;">${HOTEL_INFO.name}</div>
-      <div style="font-size:10px;color:#475569;">${HOTEL_INFO.address || ''}</div>
-      <div style="font-size:10px;color:#475569;">Ph: ${HOTEL_INFO.phone || ''}</div>
+      <div style="font-size:${isThermal ? '15px' : '19px'};font-weight:800;">${hotelName}</div>
+      <div style="font-size:10px;color:#475569;">${hotelAddress}</div>
+      <div style="font-size:10px;color:#475569;">Ph: ${hotelPhone}</div>
       <div style="font-size:11px;font-weight:700;">GSTIN: ${hotelGstin}</div>
     </div>
     <div style="text-align:${isThermal ? 'center' : 'right'};margin-top:${isThermal ? '6px' : '0'};">
       <div style="font-size:12px;font-weight:800;">TAX INVOICE / STAY BILL</div>
       <div style="font-size:11px;font-family:monospace;"><strong>${invoiceNumber}</strong></div>
-      <div style="font-size:10px;color:#475569;">Date: ${booking.checkIn || TODAY_ISO}</div>
+      <div style="font-size:10px;color:#475569;">Bill Date: ${billDateDisplay}</div>
     </div>
   </div>
 
@@ -473,8 +484,9 @@ export default function RoomInvoiceModal({
       ${b2bHtml}
     </div>
     <div style="text-align:${isThermal ? 'left' : 'right'};">
-      <div><strong>Room:</strong> ${booking.roomNumber} (${booking.roomType})</div>
-      <div><strong>Stay:</strong> ${formatShortDate(booking.checkIn)} &rarr; ${formatShortDate(booking.checkOut)} (${booking.nights}N)</div>
+      <div><strong>Room:</strong> ${booking.roomNumber} (${booking.roomType}) &bull; ${booking.nights}N</div>
+      <div><strong>Check-In:</strong> ${formatShortDate(booking.checkIn)} (${checkInTimeDisplay})</div>
+      <div><strong>Check-Out:</strong> ${formatShortDate(booking.checkOut)} (${checkOutTimeDisplay})</div>
       <div><strong>Status:</strong> ${booking.paymentStatus} (${booking.paymentMode || 'Cash'})</div>
     </div>
   </div>
@@ -562,11 +574,12 @@ export default function RoomInvoiceModal({
       ];
 
       const card = await generateInvoiceShareCard({
-        hotelName: pmsSettings?.hotelName || HOTEL_INFO.name,
-        hotelAddress: HOTEL_INFO.address || '',
-        hotelPhone: HOTEL_INFO.phone || '',
+        hotelName,
+        hotelAddress,
+        hotelPhone,
         hotelGstin,
         invoiceNumber,
+        billDate: billDateDisplay,
         booking,
         companyName: billCompanyName.trim(),
         companyGstin: billCompanyGstin.trim().toUpperCase(),
@@ -890,9 +903,12 @@ export default function RoomInvoiceModal({
                     <div className="mx-auto w-full max-w-[360px] rounded-lg border bg-white p-5 font-mono text-[12px] leading-relaxed text-zinc-900 shadow-xs">
                       <div className="text-center font-bold uppercase tracking-wide">
                         <p className="text-[13px]">TAX INVOICE / STAY BILL</p>
-                        <p className="text-[12px]">{HOTEL_INFO.name}</p>
+                        <p className="text-[12px]">{hotelName}</p>
                         <p className="text-[10px] font-normal text-zinc-600">
-                          {HOTEL_INFO.address} • Ph: {HOTEL_INFO.phone}
+                          {hotelAddress}
+                        </p>
+                        <p className="text-[10px] font-normal text-zinc-600">
+                          Ph: {hotelPhone}
                         </p>
                         <p className="text-[11px] font-bold">
                           GSTIN: {hotelGstin}
@@ -904,7 +920,7 @@ export default function RoomInvoiceModal({
                       <div className="space-y-0.5 text-[11px]">
                         <div className="flex justify-between gap-2">
                           <span>Bill: {invoiceNumber}</span>
-                          <span>{booking.checkIn || TODAY_ISO}</span>
+                          <span>{billDateDisplay}</span>
                         </div>
                         <p>Guest: {booking.guestName}</p>
                         {billCompanyName.trim() && (
@@ -919,11 +935,13 @@ export default function RoomInvoiceModal({
                         )}
                         <p>Phone: {booking.phone || '—'}</p>
                         <p className="font-bold">
-                          Room: {booking.roomNumber} ({booking.roomType})
+                          Room: {booking.roomNumber} ({booking.roomType}) • {booking.nights}N
                         </p>
                         <p>
-                          Stay: {formatShortDate(booking.checkIn)} &rarr;{' '}
-                          {formatShortDate(booking.checkOut)} ({booking.nights}N)
+                          Check-In: {formatShortDate(booking.checkIn)} ({checkInTimeDisplay})
+                        </p>
+                        <p>
+                          Check-Out: {formatShortDate(booking.checkOut)} ({checkOutTimeDisplay})
                         </p>
                         <p>
                           Source: {booking.sourceLabel || booking.channel || 'Walk-in'}
@@ -1036,9 +1054,12 @@ export default function RoomInvoiceModal({
                   </div>
                   <div>
                     <h2 className="text-lg font-bold tracking-tight">
-                      {HOTEL_INFO.name}
+                      {hotelName}
                     </h2>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground">
+                      {hotelAddress} • Ph: {hotelPhone}
+                    </p>
+                    <p className="text-xs font-medium text-muted-foreground">
                       Tax Invoice • GSTIN: {hotelGstin}
                     </p>
                   </div>
@@ -1052,7 +1073,7 @@ export default function RoomInvoiceModal({
                     {invoiceNumber}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Date: {formatShortDate(TODAY_ISO)} 2026
+                    Bill Date: {billDateDisplay}
                   </p>
                 </div>
               </div>
@@ -1094,12 +1115,14 @@ export default function RoomInvoiceModal({
                     Stay Details
                   </p>
                   <p className="text-sm font-bold">
-                    Room {booking.roomNumber} — {booking.roomType}
+                    Room {booking.roomNumber} — {booking.roomType} ({booking.nights}{' '}
+                    {booking.nights === 1 ? 'Night' : 'Nights'})
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {formatShortDate(booking.checkIn)} →{' '}
-                    {formatShortDate(booking.checkOut)} ({booking.nights}{' '}
-                    {booking.nights === 1 ? 'Night' : 'Nights'})
+                    Check-In: {formatShortDate(booking.checkIn)} ({checkInTimeDisplay})
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Check-Out: {formatShortDate(booking.checkOut)} ({checkOutTimeDisplay})
                   </p>
                   <div className="pt-1">
                     <PaymentStatusBadge status={booking.paymentStatus} />

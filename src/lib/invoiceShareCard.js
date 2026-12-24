@@ -55,6 +55,7 @@ export async function generateInvoiceShareCard({
   hotelPhone = '',
   hotelGstin = '',
   invoiceNumber = '',
+  billDate = '',
   booking,
   companyName = '',
   companyGstin = '',
@@ -77,7 +78,7 @@ export async function generateInvoiceShareCard({
   const dueLines = booking.paymentStatus !== 'Paid' ? 1 : 0;
 
   const height =
-    430 +
+    455 +
     extraInfoLines * 22 +
     items.length * 38 +
     (gstLines + discLines + dueLines) * 22;
@@ -125,7 +126,14 @@ export async function generateInvoiceShareCard({
   ctx.fillText('TAX INVOICE / STAY BILL', width / 2, y);
   y += 18;
   ctx.font = 'bold 13px "Courier New", monospace';
-  ctx.fillText(`${invoiceNumber}  •  ${booking.checkIn || ''}`, width / 2, y);
+  const displayBillDate =
+    billDate ||
+    new Date().toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  ctx.fillText(`${invoiceNumber}  •  ${displayBillDate}`, width / 2, y);
   y += 18;
 
   drawDashedLine(ctx, padX, rightX, y);
@@ -147,10 +155,14 @@ export async function generateInvoiceShareCard({
   if (companyName) drawKV('Company:', companyName, true);
   if (companyGstin) drawKV('Buyer GSTIN:', companyGstin, true);
   drawKV('Phone:', booking.phone || '—');
-  drawKV('Room:', `${booking.roomNumber} (${booking.roomType})`, true);
+  drawKV('Room:', `${booking.roomNumber} (${booking.roomType}) • ${booking.nights}N`, true);
   drawKV(
-    'Stay:',
-    `${formatShortDate(booking.checkIn)} -> ${formatShortDate(booking.checkOut)} (${booking.nights}N)`
+    'Check-In:',
+    `${formatShortDate(booking.checkIn)} (${booking.checkInTime || '12:00 PM'})`
+  );
+  drawKV(
+    'Check-Out:',
+    `${formatShortDate(booking.checkOut)} (${booking.checkOutTime || '11:00 AM'})`
   );
   drawKV('Status:', `${booking.paymentStatus} (${booking.paymentMode || 'Cash'})`, true);
 

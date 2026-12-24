@@ -20,6 +20,8 @@ export const TODAY_ISO = getTodayIso();
 export const HOTEL_INFO = {
   name: 'Hotel Delta Dream',
   location: 'Patna, Bihar, India',
+  address: 'Near RPS School, Bus Stand, Bairiya, Patna, Bihar 800007',
+  phone: '+91 74884 63288',
   propertyCode: 'BLR-DD-042',
   totalRooms: 16,
   totalFloors: 5,
