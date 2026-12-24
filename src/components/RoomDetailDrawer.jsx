@@ -340,6 +340,14 @@ export default function RoomDetailDrawer({
                       <Receipt className="size-3.5" />
                       Generate Bill / Invoice
                     </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => onBookRoom(room.number)}
+                      className="w-full gap-2 text-xs"
+                    >
+                      <Plus className="size-3.5" />
+                      Book for Other Dates
+                    </Button>
                   </>
                 )}
 

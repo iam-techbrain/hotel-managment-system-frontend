@@ -892,6 +892,8 @@ export default function App() {
           setPreselectedRoomForBooking('');
         }}
         availableRooms={availableRooms}
+        rooms={rooms}
+        bookings={bookings}
         preselectedRoomNumber={preselectedRoomForBooking}
         channels={channels}
         onCreateBooking={createWalkInBooking}

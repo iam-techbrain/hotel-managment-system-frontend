@@ -96,6 +96,8 @@ export default function RoomBookingModal({
   isOpen,
   onClose,
   availableRooms = [],
+  rooms = [],
+  bookings = [],
   preselectedRoomNumber,
   channels = [],
   onCreateBooking,
@@ -124,14 +126,29 @@ export default function RoomBookingModal({
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
 
+  const dateAvailableRooms = useMemo(() => {
+    const sourceRooms = (rooms.length > 0 ? rooms : availableRooms).filter(
+      (r) => r.type !== 'Hall'
+    );
+    if (!checkIn || !checkOut) return sourceRooms;
+
+    const blockedSet = new Set();
+    bookings.forEach((b) => {
+      if (b.status !== 'Checked-In' && b.status !== 'Confirmed') return;
+      if (b.checkIn < checkOut && b.checkOut > checkIn) {
+        blockedSet.add(b.roomNumber);
+      }
+    });
+
+    return sourceRooms.filter((r) => {
+      if (blockedSet.has(r.number)) return false;
+      if (r.status === 'Cleaning/Maintenance' && checkIn <= TODAY_ISO) return false;
+      return true;
+    });
+  }, [rooms, availableRooms, bookings, checkIn, checkOut]);
+
   useEffect(() => {
     if (isOpen) {
-      const initialRoom =
-        preselectedRoomNumber &&
-        availableRooms.some((r) => r.number === preselectedRoomNumber)
-          ? preselectedRoomNumber
-          : availableRooms[0]?.number || '';
-      setRoomNumber(initialRoom);
       setCheckIn(TODAY_ISO);
       setCheckOut(addDaysIso(TODAY_ISO, 1));
       setCheckInTime('12:00 PM');
@@ -146,7 +163,19 @@ export default function RoomBookingModal({
       setNotes('');
       setError('');
     }
-  }, [isOpen, preselectedRoomNumber, availableRooms, bookingSources]);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (
+      preselectedRoomNumber &&
+      dateAvailableRooms.some((r) => r.number === preselectedRoomNumber)
+    ) {
+      setRoomNumber(preselectedRoomNumber);
+    } else if (!dateAvailableRooms.some((r) => r.number === roomNumber)) {
+      setRoomNumber(dateAvailableRooms[0]?.number || '');
+    }
+  }, [isOpen, preselectedRoomNumber, dateAvailableRooms, roomNumber]);
 
   const guestsCount = guests.length;
 
@@ -177,8 +206,8 @@ export default function RoomBookingModal({
   };
 
   const selectedRoom = useMemo(
-    () => availableRooms.find((r) => r.number === roomNumber) || null,
-    [availableRooms, roomNumber]
+    () => dateAvailableRooms.find((r) => r.number === roomNumber) || null,
+    [dateAvailableRooms, roomNumber]
   );
 
   const nights = useMemo(
@@ -292,13 +321,12 @@ export default function RoomBookingModal({
             </Alert>
           )}
 
-          {availableRooms.length === 0 ? (
+          {dateAvailableRooms.length === 0 ? (
             <Alert className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300">
               <AlertCircle className="size-4" />
               <AlertDescription className="text-xs">
-                All guest rooms are currently occupied, reserved, or under
-                cleaning. Mark a room as Available in the Live Room Grid to
-                accept new walk-ins.
+                All guest rooms are booked or under maintenance for {checkIn} to{' '}
+                {checkOut}. Try changing Check-In / Check-Out dates.
               </AlertDescription>
             </Alert>
           ) : (
@@ -310,7 +338,7 @@ export default function RoomBookingModal({
                 >
                   <BedDouble className="size-3.5 text-primary" />
                   <span>
-                    Select Available Room ({availableRooms.length} ready)
+                    Select Available Room ({dateAvailableRooms.length} ready for selected dates)
                   </span>
                 </Label>
                 <Select value={roomNumber} onValueChange={setRoomNumber}>
@@ -318,7 +346,7 @@ export default function RoomBookingModal({
                     <SelectValue placeholder="Choose a room" />
                   </SelectTrigger>
                   <SelectContent>
-                    {availableRooms.map((room) => (
+                    {dateAvailableRooms.map((room) => (
                       <SelectItem key={room.id} value={room.number} className="text-xs">
                         Room {room.number} — {room.type} ({room.floor}) •{' '}
                         {formatINR(room.pricePerNight)}/night
@@ -760,7 +788,7 @@ export default function RoomBookingModal({
             </Button>
             <Button
               type="submit"
-              disabled={availableRooms.length === 0}
+              disabled={dateAvailableRooms.length === 0}
               className="gap-1.5"
             >
               <CheckCircle2 className="size-4" />

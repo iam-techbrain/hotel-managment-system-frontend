@@ -163,7 +163,7 @@
   background: color-mix(in oklab, var(--muted-foreground) 50%, transparent);
 }
 
-/* Clean invoice printing */
+/* Clean invoice & report printing */
 @media print {
   @page {
     margin: 10mm;
@@ -171,23 +171,29 @@
   html,
   body {
     height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
     background: #ffffff !important;
     color: #09090b !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
-  body * {
-    visibility: hidden;
+
+  /* When a printable invoice modal is open, hide #root & dialog chrome cleanly */
+  body:has([data-slot="dialog-content"].invoice-printable) #root,
+  body:has([data-slot="dialog-content"].invoice-printable) [data-slot="dialog-overlay"],
+  body:has([data-slot="dialog-content"].invoice-printable) [data-slot="dialog-close"] {
+    display: none !important;
   }
-  .invoice-printable,
-  .invoice-printable * {
-    visibility: visible;
-  }
-  .invoice-printable {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
+
+  body:has([data-slot="dialog-content"].invoice-printable) [data-slot="dialog-content"].invoice-printable {
+    position: static !important;
+    inset: auto !important;
+    top: auto !important;
+    left: auto !important;
     transform: none !important;
     translate: none !important;
+    display: block !important;
     width: 100% !important;
     max-width: 100% !important;
     max-height: none !important;
@@ -198,7 +204,16 @@
     box-shadow: none !important;
     border: none !important;
     background: #ffffff !important;
+    color: #09090b !important;
   }
+
+  /* When printing in-page reports (no invoice dialog open) */
+  body:not(:has([data-slot="dialog-content"].invoice-printable)) [data-slot="sidebar"],
+  body:not(:has([data-slot="dialog-content"].invoice-printable)) [data-slot="sidebar-gap"],
+  body:not(:has([data-slot="dialog-content"].invoice-printable)) header {
+    display: none !important;
+  }
+
   .no-print {
     display: none !important;
   }
